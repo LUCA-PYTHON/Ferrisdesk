@@ -9,7 +9,7 @@ use crossterm::{
     terminal::{self, Clear, ClearType, EnterAlternateScreen, LeaveAlternateScreen},
 };
 
-use super::Editor;
+use super::{Editor, MessageKind, SHORTCUTS};
 use std::io::{self, Write};
 
 struct TerminalGuard {
@@ -45,27 +45,41 @@ impl Drop for TerminalGuard {
     }
 }
 
+fn io_err(e: io::Error) -> String {
+    format!("fm: terminal error: {}", e)
+}
+
 pub fn run(args: &[&str]) -> Result<(), String> {
     let file_path = *args.first().ok_or("fm: missing argument")?;
+
     let mut editor = Editor::open(file_path)?;
 
     let terminal_guard =
         TerminalGuard::new().map_err(|e| format!("fm: terminal setup failed: {}", e))?;
 
     loop {
-        let (_, terminal_height) = terminal::size().unwrap();
+        let (width, terminal_height) = terminal::size().map_err(io_err)?;
         let visible_rows = (terminal_height as usize).saturating_sub(2).max(1);
-        editor.scroll_to_cursor(visible_rows);
 
-        draw(&editor);
+        let number_width = editor.lines.len().to_string().len();
+        let gutter_width = number_width + 3;
+        let text_width = (width as usize).saturating_sub(gutter_width).max(1);
 
-        if let Event::Key(key_event) = event::read().unwrap() {
+        editor.scroll_to_cursor(visible_rows, text_width);
+
+        draw(&editor).map_err(io_err)?;
+
+        if let Event::Key(key_event) = event::read().map_err(io_err)? {
             if key_event.kind == KeyEventKind::Release {
                 continue;
             }
 
             if editor.handle_key(key_event.code, key_event.modifiers, visible_rows) {
                 break;
+            }
+
+            if editor.pending_clipboard.take().is_some() {
+                editor.set_info("Copy to the system clipboard only works in the GUI window");
             }
         }
     }
@@ -97,9 +111,9 @@ fn h_bar(left_text: &str, right_text: &str, width: usize) -> String {
 }
 
 // Datei 'zeichen', header -> dateiinhalt -> footer
-fn draw(editor: &Editor) {
+fn draw(editor: &Editor) -> io::Result<()> {
     let mut stdout = io::stdout();
-    let (width, height) = terminal::size().unwrap();
+    let (width, height) = terminal::size()?;
     let (width, height) = (width as usize, height as usize);
     let position_text = format!(
         "Line {}, Col {}",
@@ -114,17 +128,16 @@ fn draw(editor: &Editor) {
 
     let number_width = editor.lines.len().to_string().len();
     let gutter_width = number_width + 3;
-    let text_width = width.saturating_sub(gutter_width);
+    let text_width = width.saturating_sub(gutter_width).max(1);
 
-    queue!(stdout, Clear(ClearType::All)).unwrap();
+    queue!(stdout, Clear(ClearType::All))?;
     queue!(
         stdout,
         MoveTo(0, 0),
         SetAttribute(Attribute::Reverse),
         Print(h_bar(&title_text, &position_text, width)),
         SetAttribute(Attribute::Reset)
-    )
-    .unwrap();
+    )?;
 
     for (screen_row, line) in editor
         .lines
@@ -133,65 +146,76 @@ fn draw(editor: &Editor) {
         .enumerate()
         .take(height.saturating_sub(2))
     {
-        let visible_text: String = line.iter().take(text_width).collect();
+        let row_index = editor.scroll_row + screen_row;
+
+        let visible: Vec<char> = line
+            .iter()
+            .skip(editor.scroll_col)
+            .take(text_width)
+            .copied()
+            .collect();
+
         queue!(
             stdout,
             MoveTo(0, screen_row as u16 + 1),
             SetForegroundColor(Color::DarkGrey),
             Print(format!(
                 "{:>width$} | ",
-                editor.scroll_row + screen_row + 1,
+                row_index + 1,
                 width = number_width
             )),
-            ResetColor,
-            Print(visible_text)
-        )
-        .unwrap();
+            ResetColor
+        )?;
+
+        match editor.selected_cols(row_index) {
+            Some((from, to)) => {
+                let start = from.saturating_sub(editor.scroll_col).min(visible.len());
+                let end = to.saturating_sub(editor.scroll_col).min(visible.len());
+                let before: String = visible[..start].iter().collect();
+                let selected: String = visible[start..end].iter().collect();
+                let after: String = visible[end..].iter().collect();
+                queue!(
+                    stdout,
+                    Print(before),
+                    SetAttribute(Attribute::Reverse),
+                    Print(selected),
+                    SetAttribute(Attribute::Reset),
+                    Print(after)
+                )?;
+            }
+            None => {
+                let text: String = visible.iter().collect();
+                queue!(stdout, Print(text))?;
+            }
+        }
     }
 
     let footer_row = height.saturating_sub(1) as u16;
 
     if editor.status_message.is_empty() {
-        queue!(
-            stdout,
-            MoveTo(0, footer_row),
-            SetAttribute(Attribute::Reverse),
-            Print(" CTRL+X "),
-            SetAttribute(Attribute::Reset),
-            Print(" Close  "),
-            SetAttribute(Attribute::Reverse),
-            Print(" CTRL+S "),
-            SetAttribute(Attribute::Reset),
-            Print(" Save "),
-            SetAttribute(Attribute::Reverse),
-            Print(" CTRL+D "),
-            SetAttribute(Attribute::Reset),
-            Print(" Delete "),
-            SetAttribute(Attribute::Reverse),
-            Print(" CTRL+L "),
-            SetAttribute(Attribute::Reset),
-            Print(" Delete line "),
-            SetAttribute(Attribute::Reverse),
-            Print(" CTRL+K "),
-            SetAttribute(Attribute::Reset),
-            Print(" Cut line "),
-            SetAttribute(Attribute::Reverse),
-            Print(" CTRL+U "),
-            SetAttribute(Attribute::Reset),
-            Print(" Paste "),
-            SetAttribute(Attribute::Reverse),
-            Print(" CTRL+R "),
-            SetAttribute(Attribute::Reset),
-            Print(" Rename file ")
-        )
-        .unwrap();
+        queue!(stdout, MoveTo(0, footer_row))?;
+        let mut used = 0;
+        for (key, text) in SHORTCUTS {
+            let key_text = format!(" {} ", key);
+            let label_text = format!(" {} ", text);
+            let needed = key_text.chars().count() + label_text.chars().count();
+            if used + needed > width {
+                break;
+            }
+            queue!(
+                stdout,
+                SetAttribute(Attribute::Reverse),
+                Print(key_text),
+                SetAttribute(Attribute::Reset),
+                Print(label_text)
+            )?;
+            used += needed;
+        }
     } else {
-        let message_color =
-            if editor.status_message.starts_with("Error") || editor.status_message.contains('?') {
-                Color::DarkRed
-            } else {
-                Color::DarkGreen
-            };
+        let message_color = match editor.status_kind {
+            MessageKind::Info => Color::DarkGreen,
+            MessageKind::Error | MessageKind::Prompt => Color::DarkRed,
+        };
         queue!(
             stdout,
             MoveTo(0, footer_row),
@@ -199,13 +223,15 @@ fn draw(editor: &Editor) {
             SetForegroundColor(Color::White),
             Print(bar(&format!(" {}", editor.status_message), width)),
             ResetColor
-        )
-        .unwrap();
+        )?;
     }
 
-    let screen_x = (gutter_width + editor.cursor_col).min(width.saturating_sub(1));
-    let screen_y = (editor.cursor_row - editor.scroll_row + 1).min(height.saturating_sub(2));
-    queue!(stdout, MoveTo(screen_x as u16, screen_y as u16)).unwrap();
+    let screen_x = (gutter_width + editor.cursor_col.saturating_sub(editor.scroll_col))
+        .min(width.saturating_sub(1));
+    let screen_y =
+        (editor.cursor_row.saturating_sub(editor.scroll_row) + 1).min(height.saturating_sub(2));
+    queue!(stdout, MoveTo(screen_x as u16, screen_y as u16))?;
 
-    stdout.flush().unwrap();
+    stdout.flush()?;
+    Ok(())
 }
