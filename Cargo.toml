@@ -11,14 +11,6 @@ winresource = "0.1"
 crossterm = "0.28"
 eframe = "0.37.0"
 
-[[bin]]
-name = "rust-shell-cli"
-path = "src/main.rs"
-
-[[bin]]
-name = "rust-shell"
-path = "src/bin/gui.rs"
-
 [package.metadata.packager]
 product-name = "Rust Shell"
 identifier = "de.luca.rustshell"

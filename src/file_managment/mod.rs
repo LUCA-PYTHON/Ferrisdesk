@@ -1,8 +1,5 @@
 // Starte des Moduls 'file managment'
 mod command;
-mod fm;
-
-pub use fm::run;
 
 #[derive(PartialEq)]
 pub enum Dialog {
