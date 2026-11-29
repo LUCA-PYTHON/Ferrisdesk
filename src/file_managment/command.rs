@@ -622,8 +622,7 @@ impl Editor {
     pub fn selected_text(&self) -> Option<String> {
         let ((r1, c1), (r2, c2)) = self.selection_range()?;
         let mut out = String::new();
-        for r in r1..=r2 {
-            let line = &self.lines[r];
+        for (r, line) in self.lines.iter().enumerate().take(r2 + 1).skip(r1) {
             let from = if r == r1 { c1.min(line.len()) } else { 0 };
             let to = if r == r2 {
                 c2.min(line.len())
