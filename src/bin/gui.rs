@@ -7,6 +7,12 @@ use rust_shell::parser::{Command, identify, parse_line};
 use rust_shell::state::{ShellState, expand};
 use rust_shell::{Flow, execute};
 
+enum Mouse {
+    Click(usize, usize),
+    DragStart(usize, usize),
+    Drag(usize, usize),
+}
+
 struct ShellApp {
     state: ShellState,
     input: String,
@@ -249,6 +255,7 @@ impl ShellApp {
 
         let mut rows = self.fm_rows;
         let mut cols = self.fm_cols;
+        let mut mouse: Option<Mouse> = None;
         egui::CentralPanel::default().show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let font = egui::TextStyle::Monospace.resolve(ui.style());
@@ -261,6 +268,36 @@ impl ShellApp {
             let gutter = number_width + 3;
             cols = (((ui.available_width() / char_width).floor() as usize).saturating_sub(gutter))
                 .max(1);
+
+            let area = ui.max_rect();
+            let response = ui.interact(
+                area,
+                ui.make_persistent_id("fm_mouse"),
+                egui::Sense::click_and_drag(),
+            );
+            let to_cell = |pos: egui::Pos2| -> (usize, usize) {
+                let row = (((pos.y - area.top()) / row_height).floor().max(0.0) as usize)
+                    .min(rows - 1)
+                    + editor.scroll_row;
+                let col = ((pos.x - area.left()) / char_width).floor().max(0.0) as usize;
+                (row, col.saturating_sub(gutter) + editor.scroll_col)
+            };
+            if response.drag_started() {
+                if let Some(origin) = ui.input(|i| i.pointer.press_origin()) {
+                    let (r, c) = to_cell(origin);
+                    mouse = Some(Mouse::DragStart(r, c));
+                }
+            } else if response.dragged() {
+                if let Some(pos) = response.interact_pointer_pos() {
+                    let (r, c) = to_cell(pos);
+                    mouse = Some(Mouse::Drag(r, c));
+                }
+            } else if response.clicked()
+                && let Some(pos) = response.interact_pointer_pos()
+            {
+                let (r, c) = to_cell(pos);
+                mouse = Some(Mouse::Click(r, c));
+            }
 
             let text_color = ui.visuals().text_color();
             let background = ui.visuals().panel_fill;
@@ -325,9 +362,21 @@ impl ShellApp {
                     job.append(" ", 0.0, cursor_format.clone());
                 }
 
-                ui.add(egui::Label::new(job).wrap_mode(egui::TextWrapMode::Extend));
+                ui.add(
+                    egui::Label::new(job)
+                        .wrap_mode(egui::TextWrapMode::Extend)
+                        .selectable(false),
+                );
             }
         });
+        if let (Some(action), Some(editor)) = (mouse, self.fm.as_mut()) {
+            match action {
+                Mouse::Click(r, c) => editor.mouse_click(r, c),
+                Mouse::DragStart(r, c) => editor.mouse_drag_start(r, c),
+                Mouse::Drag(r, c) => editor.mouse_drag(r, c),
+            }
+            ui.ctx().request_repaint();
+        }
         if rows != self.fm_rows || cols != self.fm_cols {
             self.fm_rows = rows;
             self.fm_cols = cols;

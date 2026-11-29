@@ -692,6 +692,43 @@ impl Editor {
         self.typing = false;
     }
 
+    fn clamp_cell(&self, row: usize, col: usize) -> (usize, usize) {
+        let row = row.min(self.lines.len() - 1);
+        let col = col.min(self.lines[row].len());
+        (row, col)
+    }
+
+    pub fn mouse_click(&mut self, row: usize, col: usize) {
+        if self.dialog != Dialog::Nothing {
+            return;
+        }
+        let (row, col) = self.clamp_cell(row, col);
+        self.selection_anchor = None;
+        self.cursor_row = row;
+        self.cursor_col = col;
+        self.typing = false;
+    }
+
+    pub fn mouse_drag_start(&mut self, row: usize, col: usize) {
+        if self.dialog != Dialog::Nothing {
+            return;
+        }
+        let (row, col) = self.clamp_cell(row, col);
+        self.selection_anchor = Some((row, col));
+        self.cursor_row = row;
+        self.cursor_col = col;
+        self.typing = false;
+    }
+
+    pub fn mouse_drag(&mut self, row: usize, col: usize) {
+        if self.dialog != Dialog::Nothing {
+            return;
+        }
+        let (row, col) = self.clamp_cell(row, col);
+        self.cursor_row = row;
+        self.cursor_col = col;
+    }
+
     pub(super) fn left(&mut self) {
         self.cursor_col = self.cursor_col.saturating_sub(1);
     }
