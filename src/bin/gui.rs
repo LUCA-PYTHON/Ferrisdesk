@@ -171,9 +171,13 @@ impl ShellApp {
 
     fn fm_ui(&mut self, ui: &mut egui::Ui) {
         let events = ui.input(|i| i.events.clone());
+        let ctrl_held = ui.input(|i| i.modifiers.ctrl);
         let mut close = false;
         if let Some(editor) = self.fm.as_mut() {
             'events: for event in &events {
+                if matches!(event, egui::Event::Cut) && !ctrl_held {
+                    continue;
+                }
                 if let egui::Event::Paste(text) = event {
                     editor.paste_text(text);
                     continue;

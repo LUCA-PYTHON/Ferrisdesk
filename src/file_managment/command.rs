@@ -140,10 +140,10 @@ impl Editor {
         if self.dialog != Dialog::Nothing {
             match self.dialog {
                 Dialog::ConfirmClose | Dialog::ConfirmDelete => {
-                    if code == KeyCode::Char('y') && self.manage_delete(true) {
+                    if matches!(code, KeyCode::Char('y' | 'Y')) && self.manage_delete(true) {
                         return true;
                     }
-                    if matches!(code, KeyCode::Char('n') | KeyCode::Esc) {
+                    if matches!(code, KeyCode::Char('n' | 'N') | KeyCode::Esc) {
                         self.dialog = Dialog::Nothing;
                     }
                     if self.status_message.is_empty() {
@@ -206,7 +206,9 @@ impl Editor {
             KeyCode::Char('b') if ctrl => self.undo(),
             KeyCode::Char('f') if ctrl => self.start_search(),
 
-            KeyCode::Char('s') if ctrl => self.save(),
+            KeyCode::Char('s') if ctrl => {
+                self.save();
+            }
             KeyCode::Char('d') if ctrl => self.delete_file(),
             KeyCode::Char('l') if ctrl => self.delete_row(),
             KeyCode::Char('k') if ctrl => self.cut_row(),
@@ -363,7 +365,7 @@ impl Editor {
         }
     }
 
-    pub(super) fn save(&mut self) {
+    pub(super) fn save(&mut self) -> bool {
         let line_strings: Vec<String> = self
             .lines
             .iter()
@@ -378,9 +380,11 @@ impl Editor {
             Ok(()) => {
                 self.modified = false;
                 self.set_info(format!("Saved {} lines", self.lines.len()));
+                true
             }
             Err(e) => {
                 self.set_error(format!("Error saving: {}", e));
+                false
             }
         }
     }
@@ -413,11 +417,10 @@ impl Editor {
         }
 
         let old = std::mem::replace(&mut self.file_path, target);
-        self.save();
-        if self.modified {
-            self.file_path = old;
-        } else {
+        if self.save() {
             self.dialog = Dialog::Nothing;
+        } else {
+            self.file_path = old;
         }
     }
 
@@ -786,5 +789,4 @@ impl Editor {
         self.status_message = msg.into();
         self.status_kind = MessageKind::Prompt;
     }
-
 }

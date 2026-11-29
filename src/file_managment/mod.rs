@@ -1,5 +1,4 @@
 // Starte des Moduls 'file managment'
-// Hier werden die Dateien des Moduls und was nach außen sichtbar ist verarbeitet
 mod command;
 mod fm;
 
