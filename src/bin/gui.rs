@@ -2,7 +2,7 @@
 
 use crossterm::event::{KeyCode, KeyModifiers};
 use eframe::egui::{self, Color32};
-use rust_shell::file_managment::Editor;
+use rust_shell::file_managment::{Editor, MessageKind, SHORTCUTS};
 use rust_shell::parser::{Command, identify, parse_line};
 use rust_shell::state::{ShellState, expand};
 use rust_shell::{Flow, execute};
@@ -13,6 +13,7 @@ struct ShellApp {
     output: String,
     fm: Option<Editor>,
     fm_rows: usize,
+    fm_cols: usize,
 }
 
 fn build_prompt() -> String {
@@ -26,11 +27,10 @@ fn fm_args(line: &str, state: &ShellState) -> Option<Vec<String>> {
     let parts = parse_line(line.trim());
     let expanded: Vec<String> = parts.iter().map(|w| expand(w, state)).collect();
     let refs: Vec<&str> = expanded.iter().map(|s| s.as_str()).collect();
-    let result = match identify(&refs) {
+    match identify(&refs) {
         Command::Fm(args) => Some(args.iter().map(|s| s.to_string()).collect()),
         _ => None,
-    };
-    result
+    }
 }
 
 fn keys_from_event(event: &egui::Event) -> Vec<(KeyCode, KeyModifiers)> {
@@ -71,16 +71,25 @@ fn keys_from_event(event: &egui::Event) -> Vec<(KeyCode, KeyModifiers)> {
 
             if modifiers.ctrl && !modifiers.alt {
                 let letter = match key {
-                    Key::S => Some('s'),
+                    Key::S => Some(if modifiers.shift { 'S' } else { 's' }),
                     Key::D => Some('d'),
                     Key::L => Some('l'),
                     Key::K => Some('k'),
                     Key::U => Some('u'),
                     Key::R => Some('r'),
+                    Key::F => Some('f'),
+                    Key::Z => Some('z'),
+                    Key::A => Some('a'),
+                    Key::I => Some('i'),
                     _ => None,
                 };
                 if let Some(c) = letter {
-                    return vec![(KeyCode::Char(c), KeyModifiers::CONTROL)];
+                    let mods = if c == 'S' {
+                        KeyModifiers::CONTROL | KeyModifiers::SHIFT
+                    } else {
+                        KeyModifiers::CONTROL
+                    };
+                    return vec![(KeyCode::Char(c), mods)];
                 }
             }
             vec![]
@@ -92,6 +101,7 @@ fn keys_from_event(event: &egui::Event) -> Vec<(KeyCode, KeyModifiers)> {
 impl ShellApp {
     fn run_input(&mut self, prompt: &str, ctx: &egui::Context) {
         let line = std::mem::take(&mut self.input);
+        rust_shell::history::append(&line);
         self.output.push_str(&format!("{} {}\n", prompt, line));
 
         if let Some(args) = fm_args(&line, &self.state) {
@@ -129,7 +139,7 @@ impl ShellApp {
                         ui.label(
                             egui::RichText::new(&prompt)
                                 .monospace()
-                                .color(egui::Color32::from_rgb(120, 200, 120)),
+                                .color(Color32::from_rgb(120, 200, 120)),
                         );
 
                         let response = ui.add(
@@ -142,6 +152,11 @@ impl ShellApp {
                         if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                             self.run_input(&prompt, &ctx);
                         }
+
+                        if ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy))) {
+                            self.input.clear();
+                        }
+
                         response.request_focus();
                     });
                 });
@@ -153,6 +168,10 @@ impl ShellApp {
         let mut close = false;
         if let Some(editor) = self.fm.as_mut() {
             'events: for event in &events {
+                if let egui::Event::Paste(text) = event {
+                    editor.paste_text(text);
+                    continue;
+                }
                 for (code, modifiers) in keys_from_event(event) {
                     if editor.handle_key(code, modifiers, self.fm_rows) {
                         close = true;
@@ -160,15 +179,18 @@ impl ShellApp {
                     }
                 }
             }
-            editor.scroll_to_cursor(self.fm_rows);
+            if let Some(text) = editor.pending_clipboard.take() {
+                ui.ctx().copy_text(text);
+            }
+            editor.scroll_to_cursor(self.fm_rows, self.fm_cols);
         }
 
         if close {
-            if let Some(editor) = self.fm.take() {
-                if editor.file_deleted {
-                    self.output
-                        .push_str(&format!("fm: {} deleted\n", editor.file_path));
-                }
+            if let Some(editor) = self.fm.take()
+                && editor.file_deleted
+            {
+                self.output
+                    .push_str(&format!("fm: {} deleted\n", editor.file_path));
             }
             ui.ctx().request_repaint();
             return;
@@ -199,31 +221,20 @@ impl ShellApp {
         egui::Panel::bottom("fm_bottom").show(ui, |ui| {
             if editor.status_message.is_empty() {
                 ui.horizontal_wrapped(|ui| {
-                    for (key, text) in [
-                        (" CTRL+X ", " Close  "),
-                        (" CTRL+S ", " Save "),
-                        (" CTRL+D ", " Delete "),
-                        (" CTRL+L ", " Delete line "),
-                        (" CTRL+K ", " Cut line "),
-                        (" CTRL+U ", " Paste "),
-                        (" CTRL+R ", " Rename file "),
-                    ] {
+                    for (key, text) in SHORTCUTS {
                         ui.label(
-                            egui::RichText::new(key)
+                            egui::RichText::new(format!(" {} ", key))
                                 .monospace()
                                 .color(Color32::BLACK)
                                 .background_color(Color32::from_gray(210)),
                         );
-                        ui.monospace(text);
+                        ui.monospace(format!(" {} ", text));
                     }
                 });
             } else {
-                let is_error = editor.status_message.starts_with("Error")
-                    || editor.status_message.contains('?');
-                let color = if is_error {
-                    Color32::from_rgb(139, 0, 0)
-                } else {
-                    Color32::from_rgb(0, 100, 0)
+                let color = match editor.status_kind {
+                    MessageKind::Info => Color32::from_rgb(0, 100, 0),
+                    MessageKind::Error | MessageKind::Prompt => Color32::from_rgb(139, 0, 0),
                 };
                 egui::Frame::new().fill(color).show(ui, |ui| {
                     ui.set_width(ui.available_width());
@@ -237,6 +248,7 @@ impl ShellApp {
         });
 
         let mut rows = self.fm_rows;
+        let mut cols = self.fm_cols;
         egui::CentralPanel::default().show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let font = egui::TextStyle::Monospace.resolve(ui.style());
@@ -244,6 +256,12 @@ impl ShellApp {
             rows = ((ui.available_height() / row_height).floor() as usize).max(1);
 
             let number_width = editor.lines.len().to_string().len();
+
+            let char_width = ui.ctx().fonts_mut(|f| f.glyph_width(&font, 'M'));
+            let gutter = number_width + 3;
+            cols = (((ui.available_width() / char_width).floor() as usize).saturating_sub(gutter))
+                .max(1);
+
             let text_color = ui.visuals().text_color();
             let background = ui.visuals().panel_fill;
 
@@ -259,6 +277,19 @@ impl ShellApp {
                     color: text_color,
                     ..Default::default()
                 };
+                let cursor_format = egui::TextFormat {
+                    font_id: font.clone(),
+                    color: background,
+                    background: text_color,
+                    ..Default::default()
+                };
+                let selected_format = egui::TextFormat {
+                    font_id: font.clone(),
+                    color: text_color,
+                    background: Color32::from_rgb(60, 90, 140),
+                    ..Default::default()
+                };
+
                 let mut job = egui::text::LayoutJob::default();
                 job.append(
                     &format!("{:>width$} | ", index + 1, width = number_width),
@@ -270,33 +301,36 @@ impl ShellApp {
                     },
                 );
 
-                if index == editor.cursor_row {
-                    let col = editor.cursor_col.min(line.len());
-                    let before: String = line[..col].iter().collect();
-                    let at: String = line.get(col).map(|c| c.to_string()).unwrap_or(" ".into());
-                    let after: String = line.iter().skip(col + 1).collect();
-                    job.append(&before, 0.0, plain.clone());
-                    job.append(
-                        &at,
-                        0.0,
-                        egui::TextFormat {
-                            font_id: font.clone(),
-                            color: background,
-                            background: text_color,
-                            ..Default::default()
-                        },
-                    );
-                    job.append(&after, 0.0, plain);
-                } else {
-                    let text: String = line.iter().collect();
-                    job.append(&text, 0.0, plain);
+                let view: Vec<char> = line
+                    .iter()
+                    .skip(editor.scroll_col)
+                    .take(cols)
+                    .copied()
+                    .collect();
+                let is_cursor_row = index == editor.cursor_row;
+                let selection = editor.selected_cols(index);
+
+                for (k, ch) in view.iter().enumerate() {
+                    let column = editor.scroll_col + k;
+                    let format = if is_cursor_row && column == editor.cursor_col {
+                        cursor_format.clone()
+                    } else if selection.is_some_and(|(from, to)| column >= from && column < to) {
+                        selected_format.clone()
+                    } else {
+                        plain.clone()
+                    };
+                    job.append(&ch.to_string(), 0.0, format);
+                }
+                if is_cursor_row && editor.cursor_col >= editor.scroll_col + view.len() {
+                    job.append(" ", 0.0, cursor_format.clone());
                 }
 
                 ui.add(egui::Label::new(job).wrap_mode(egui::TextWrapMode::Extend));
             }
         });
-        if rows != self.fm_rows {
+        if rows != self.fm_rows || cols != self.fm_cols {
             self.fm_rows = rows;
+            self.fm_cols = cols;
             ui.ctx().request_repaint();
         }
     }
@@ -334,6 +368,7 @@ fn main() -> eframe::Result {
                 output: String::new(),
                 fm: None,
                 fm_rows: 20,
+                fm_cols: 80,
             }))
         }),
     )
