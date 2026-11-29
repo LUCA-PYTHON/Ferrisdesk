@@ -23,6 +23,8 @@ fn main() {
             break;
         }
 
+        rust_shell::history::append(&text);
+
         if let Flow::Exit = execute(&text, &mut state, &mut out) {
             break;
         }

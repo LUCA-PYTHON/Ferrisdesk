@@ -1,5 +1,6 @@
 pub mod builtins;
 pub mod file_managment;
+pub mod history;
 pub mod parser;
 pub mod state;
 
