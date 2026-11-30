@@ -20,6 +20,7 @@ enum Action {
     Ask(ExplorerDialog),
     Refresh,
     Close,
+    Up,
 }
 
 enum ExplorerDialog {
@@ -263,6 +264,13 @@ impl ShellApp {
                 egui::ScrollArea::vertical()
                     .auto_shrink([false; 2])
                     .show(ui, |ui| {
+                        if explorer.root.parent().is_some()
+                            && ui
+                                .selectable_label(false, egui::RichText::new("..").monospace())
+                                .clicked()
+                        {
+                            action = Some(Action::Up);
+                        }
                         draw_nodes(ui, &explorer.nodes, 0, &mut action);
                     });
             });
@@ -276,6 +284,11 @@ impl ShellApp {
             Some(Action::Refresh) => {
                 if let Some(explorer) = self.explorer.as_mut() {
                     explorer.refresh();
+                }
+            }
+            Some(Action::Up) => {
+                if let Some(explorer) = self.explorer.as_mut() {
+                    explorer.go_up();
                 }
             }
             Some(Action::Close) => self.close_file_manager(),
@@ -373,7 +386,6 @@ impl ShellApp {
             ExplorerDialog::Rename(path) => {
                 let new_path = explorer::rename_path(path, self.dialog_input.trim())?;
                 if let Some(editor) = self.fm.as_mut()
-                    // Editor-Pfad kann relativ sein, der Baum-Pfad ist absolut
                     && std::path::absolute(&editor.file_path).is_ok_and(|p| p == *path)
                 {
                     editor.file_path = new_path.to_string_lossy().into_owned();
@@ -430,8 +442,6 @@ impl ShellApp {
                             self.input.clear();
                         }
 
-                        // Fokus nur zurueckholen, wenn kein Dialog offen ist, sonst landet die
-                        // Eingabe des Dialogs in der Shell
                         if self.explorer_dialog.is_none() {
                             response.request_focus();
                         }
@@ -441,8 +451,6 @@ impl ShellApp {
     }
 
     fn fm_ui(&mut self, ui: &mut egui::Ui) {
-        // Solange ein Dialog des Datei-Baums offen ist, bekommt der Editor keine Tasten,
-        // sonst wuerde der Name auch in die Datei getippt
         let events = if self.explorer_dialog.is_some() {
             Vec::new()
         } else {

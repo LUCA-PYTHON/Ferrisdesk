@@ -79,6 +79,19 @@ impl Explorer {
     pub fn toggle(&mut self, path: &Path) {
         toggle_in(&mut self.nodes, path);
     }
+
+    pub fn go_up(&mut self) -> bool {
+        let Some(parent) = self.root.parent().map(Path::to_path_buf) else {
+            return false;
+        };
+        let mut expanded = HashSet::new();
+        collect_expanded(&self.nodes, &mut expanded);
+        expanded.insert(self.root.clone());
+        self.root = parent;
+        self.reload();
+        restore_expanded(&mut self.nodes, &expanded);
+        true
+    }
 }
 
 fn toggle_in(nodes: &mut [Node], path: &Path) -> bool {
