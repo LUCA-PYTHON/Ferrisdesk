@@ -6,6 +6,6 @@ fn main() {
         res.set("ProductName", "Rust Shell");
         res.set("FileDescription", "Rust Shell");
         res.compile()
-            .expect("Windows-Icon konnte nicht eingebettet werden");
+            .expect("Windows-Icon could not get embeded");
     }
 }

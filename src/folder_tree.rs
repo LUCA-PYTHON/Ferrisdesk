@@ -1,4 +1,4 @@
-use crate::names::validate_filename;
+use crate::file_names::check_file_name;
 use std::collections::HashSet;
 use std::fs;
 use std::io;
@@ -6,15 +6,15 @@ use std::path::{Component, Path, PathBuf};
 
 const IGNORED: [&str; 2] = [".git", "target"];
 
-pub struct Node {
+pub struct TreeEntry {
     pub name: String,
     pub path: PathBuf,
     pub is_dir: bool,
     pub expanded: bool,
-    pub children: Option<Vec<Node>>,
+    pub children: Option<Vec<TreeEntry>>,
 }
 
-pub fn read_dir_sorted(dir: &Path) -> io::Result<Vec<Node>> {
+pub fn read_folder_sorted(dir: &Path) -> io::Result<Vec<TreeEntry>> {
     let mut nodes = Vec::new();
     for entry in fs::read_dir(dir)? {
         let entry = entry?;
@@ -23,7 +23,7 @@ pub fn read_dir_sorted(dir: &Path) -> io::Result<Vec<Node>> {
             continue;
         }
         let is_dir = entry.file_type()?.is_dir();
-        nodes.push(Node {
+        nodes.push(TreeEntry {
             name,
             path: entry.path(),
             is_dir,
@@ -39,25 +39,25 @@ pub fn read_dir_sorted(dir: &Path) -> io::Result<Vec<Node>> {
     Ok(nodes)
 }
 
-pub struct Explorer {
+pub struct FolderTree {
     pub root: PathBuf,
-    pub nodes: Vec<Node>,
+    pub nodes: Vec<TreeEntry>,
     pub error: Option<String>,
 }
 
-impl Explorer {
-    pub fn new(root: PathBuf) -> Explorer {
-        let mut explorer = Explorer {
+impl FolderTree {
+    pub fn new(root: PathBuf) -> FolderTree {
+        let mut folder_tree = FolderTree {
             root,
             nodes: Vec::new(),
             error: None,
         };
-        explorer.reload();
-        explorer
+        folder_tree.reload();
+        folder_tree
     }
 
     fn reload(&mut self) {
-        match read_dir_sorted(&self.root) {
+        match read_folder_sorted(&self.root) {
             Ok(nodes) => {
                 self.nodes = nodes;
                 self.error = None;
@@ -76,11 +76,11 @@ impl Explorer {
         restore_expanded(&mut self.nodes, &expanded);
     }
 
-    pub fn toggle(&mut self, path: &Path) {
+    pub fn open_or_close(&mut self, path: &Path) {
         toggle_in(&mut self.nodes, path);
     }
 
-    pub fn go_up(&mut self) -> bool {
+    pub fn go_to_parent(&mut self) -> bool {
         let Some(parent) = self.root.parent().map(Path::to_path_buf) else {
             return false;
         };
@@ -94,13 +94,13 @@ impl Explorer {
     }
 }
 
-fn toggle_in(nodes: &mut [Node], path: &Path) -> bool {
+fn toggle_in(nodes: &mut [TreeEntry], path: &Path) -> bool {
     for node in nodes.iter_mut() {
         if node.path == path {
             if node.is_dir {
                 node.expanded = !node.expanded;
                 if node.expanded && node.children.is_none() {
-                    node.children = Some(read_dir_sorted(&node.path).unwrap_or_default());
+                    node.children = Some(read_folder_sorted(&node.path).unwrap_or_default());
                 }
             }
             return true;
@@ -114,7 +114,7 @@ fn toggle_in(nodes: &mut [Node], path: &Path) -> bool {
     false
 }
 
-fn collect_expanded(nodes: &[Node], out: &mut HashSet<PathBuf>) {
+fn collect_expanded(nodes: &[TreeEntry], out: &mut HashSet<PathBuf>) {
     for node in nodes {
         if node.expanded {
             out.insert(node.path.clone());
@@ -125,11 +125,11 @@ fn collect_expanded(nodes: &[Node], out: &mut HashSet<PathBuf>) {
     }
 }
 
-fn restore_expanded(nodes: &mut [Node], expanded: &HashSet<PathBuf>) {
+fn restore_expanded(nodes: &mut [TreeEntry], expanded: &HashSet<PathBuf>) {
     for node in nodes.iter_mut() {
         if node.is_dir && expanded.contains(&node.path) {
             node.expanded = true;
-            let mut children = read_dir_sorted(&node.path).unwrap_or_default();
+            let mut children = read_folder_sorted(&node.path).unwrap_or_default();
             restore_expanded(&mut children, expanded);
             node.children = Some(children);
         }
@@ -137,7 +137,7 @@ fn restore_expanded(nodes: &mut [Node], expanded: &HashSet<PathBuf>) {
 }
 
 pub fn create_file(dir: &Path, name: &str) -> Result<PathBuf, String> {
-    validate_filename(name)?;
+    check_file_name(name)?;
     let path = dir.join(name);
     fs::OpenOptions::new()
         .write(true)
@@ -147,8 +147,8 @@ pub fn create_file(dir: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-pub fn create_dir(dir: &Path, name: &str) -> Result<PathBuf, String> {
-    validate_filename(name)?;
+pub fn create_folder(dir: &Path, name: &str) -> Result<PathBuf, String> {
+    check_file_name(name)?;
     let path = dir.join(name);
     if path.exists() {
         return Err(format!("{}: already exists", name));
@@ -157,8 +157,8 @@ pub fn create_dir(dir: &Path, name: &str) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-pub fn rename_path(path: &Path, new_name: &str) -> Result<PathBuf, String> {
-    validate_filename(new_name)?;
+pub fn rename_entry(path: &Path, new_name: &str) -> Result<PathBuf, String> {
+    check_file_name(new_name)?;
     let new_path = path.with_file_name(new_name);
     if new_path == path {
         return Ok(new_path);
@@ -173,7 +173,7 @@ pub fn rename_path(path: &Path, new_name: &str) -> Result<PathBuf, String> {
     Ok(new_path)
 }
 
-pub fn delete_path(path: &Path, root: &Path) -> Result<(), String> {
+pub fn delete_entry(path: &Path, root: &Path) -> Result<(), String> {
     if path == root {
         return Err("The root folder cannot be deleted".into());
     }
@@ -185,7 +185,7 @@ pub fn delete_path(path: &Path, root: &Path) -> Result<(), String> {
     result.map_err(|e| format!("{}: {}", path.display(), e))
 }
 
-pub fn absolute_clean(path: &Path) -> io::Result<PathBuf> {
+pub fn clean_absolute_path(path: &Path) -> io::Result<PathBuf> {
     let absolute = std::path::absolute(path)?;
     let mut clean = PathBuf::new();
     for component in absolute.components() {

@@ -1,4 +1,4 @@
-use crate::state::ShellState;
+use crate::variables::ShellVariables;
 use std::env;
 use std::io::Write;
 
@@ -27,7 +27,7 @@ pub fn cd(args: &[&str]) -> Result<(), String> {
     }
 }
 
-pub fn export(args: &[&str], state: &mut ShellState) -> Result<(), String> {
+pub fn export(args: &[&str], state: &mut ShellVariables) -> Result<(), String> {
     match args.first() {
         Some(arg) => match arg.split_once('=') {
             Some((name, value)) => {
@@ -40,7 +40,7 @@ pub fn export(args: &[&str], state: &mut ShellState) -> Result<(), String> {
     }
 }
 
-pub fn env_cmd(args: &[&str], state: &ShellState, out: &mut impl Write) -> Res {
+pub fn show_variables(args: &[&str], state: &ShellVariables, out: &mut impl Write) -> Res {
     match args.first() {
         Some(name) => match state.get(name) {
             Some(value) => writeln!(out, "{}={}", name, value).map_err(io_err),

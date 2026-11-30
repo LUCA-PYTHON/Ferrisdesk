@@ -1,0 +1,43 @@
+pub mod command_history;
+pub mod command_reader;
+pub mod commands;
+pub mod variables;
+
+use command_reader::{Command, recognize_command, split_into_words};
+use std::io::Write;
+use variables::{ShellVariables, replace_variable};
+
+pub enum NextStep {
+    Continue,
+    Exit,
+    FileManager(Option<String>),
+    Theme(Option<String>),
+}
+
+pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) -> NextStep {
+    let parts = split_into_words(line.trim());
+    let expanded: Vec<String> = parts.iter().map(|w| replace_variable(w, state)).collect();
+    let refs: Vec<&str> = expanded.iter().map(|s| s.as_str()).collect();
+
+    let result = match recognize_command(&refs) {
+        Command::Exit => return NextStep::Exit,
+        Command::Empty => Ok(()),
+        Command::Echo(args) => commands::echo(args, out),
+        Command::Pwd => commands::pwd(out),
+        Command::Cd(args) => commands::cd(args),
+        Command::Export(args) => commands::export(args, state),
+        Command::Env(args) => commands::show_variables(args, state, out),
+        Command::Fm(args) => {
+            return NextStep::FileManager(args.first().map(|path| path.to_string()));
+        }
+        Command::Theme(args) => return NextStep::Theme(args.first().map(|name| name.to_string())),
+        Command::Help => commands::help(out),
+        Command::Other(name, args) => {
+            writeln!(out, "Command: {:?}\nArgs: {:?}", name, args).map_err(|e| e.to_string())
+        }
+    };
+    if let Err(e) = result {
+        let _ = writeln!(out, "{}", e);
+    }
+    NextStep::Continue
+}

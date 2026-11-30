@@ -5,7 +5,7 @@ pub fn history_path() -> Option<std::path::PathBuf> {
     Some(std::path::PathBuf::from(home).join(".rust_shell_history"))
 }
 
-pub fn append(line: &str) {
+pub fn save_line(line: &str) {
     if line.trim().is_empty() {
         return;
     }

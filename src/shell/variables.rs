@@ -1,13 +1,13 @@
 use std::collections::HashMap;
 use std::env;
 
-pub struct ShellState {
+pub struct ShellVariables {
     vars: HashMap<String, String>,
 }
 
-impl ShellState {
-    pub fn new() -> ShellState {
-        ShellState {
+impl ShellVariables {
+    pub fn new() -> ShellVariables {
+        ShellVariables {
             vars: env::vars().collect(),
         }
     }
@@ -22,14 +22,14 @@ impl ShellState {
     }
 }
 
-impl Default for ShellState {
+impl Default for ShellVariables {
     fn default() -> Self {
         Self::new()
     }
 }
 
 // $variable zerlegen und info aus env ziehen
-pub fn expand(word: &str, state: &ShellState) -> String {
+pub fn replace_variable(word: &str, state: &ShellVariables) -> String {
     match word.strip_prefix("$") {
         Some(name) => state.get(name).cloned().unwrap_or_default(),
         None => word.to_string(),

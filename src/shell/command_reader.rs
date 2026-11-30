@@ -14,7 +14,7 @@ pub enum Command<'a> {
 }
 
 // Rausfiltern welcher "Command" jetzt ausgeführt wird
-pub fn identify<'a>(parts: &'a [&'a str]) -> Command<'a> {
+pub fn recognize_command<'a>(parts: &'a [&'a str]) -> Command<'a> {
     if parts.is_empty() {
         return Command::Empty;
     }
@@ -59,7 +59,7 @@ pub fn identify<'a>(parts: &'a [&'a str]) -> Command<'a> {
 }
 
 // Eingabe zerlegen und "" erkennen
-pub fn parse_line(line: &str) -> Vec<String> {
+pub fn split_into_words(line: &str) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
     let mut current = String::new();
     let mut in_quotes = false;

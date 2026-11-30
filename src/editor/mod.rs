@@ -1,8 +1,14 @@
 // Starte des Moduls 'file managment'
-mod command;
+mod file_actions;
+mod keyboard;
+mod search;
+mod selection;
+mod status_message;
+mod text_editing;
+mod undo;
 
 #[derive(PartialEq)]
-pub enum Dialog {
+pub enum EditorDialog {
     Nothing,
     ConfirmClose,
     ConfirmDelete,
@@ -19,7 +25,7 @@ pub enum MessageKind {
 }
 
 #[derive(Clone)]
-pub struct Snapshot {
+pub struct UndoStep {
     pub lines: Vec<Vec<char>>,
     pub cursor_row: usize,
     pub cursor_col: usize,
@@ -52,7 +58,7 @@ pub struct Editor {
     pub modified: bool,
     pub status_message: String,
     pub status_kind: MessageKind,
-    pub dialog: Dialog,
+    pub dialog: EditorDialog,
     pub file_deleted: bool,
     pub clipboard_line: Option<Vec<char>>,
     pub input: String,
@@ -61,6 +67,6 @@ pub struct Editor {
     pub ends_with_newline: bool,
     pub selection_anchor: Option<(usize, usize)>,
     pub pending_clipboard: Option<String>,
-    pub undo_stack: Vec<Snapshot>,
+    pub undo_stack: Vec<UndoStep>,
     pub typing: bool,
 }
