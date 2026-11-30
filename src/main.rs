@@ -2,14 +2,85 @@
 
 use crossterm::event::{KeyCode, KeyModifiers};
 use eframe::egui::{self, Color32};
+use rust_shell::explorer::{self, Explorer, Node};
 use rust_shell::file_managment::{Editor, MessageKind, SHORTCUTS};
 use rust_shell::state::ShellState;
 use rust_shell::{Flow, execute};
+use std::path::{Path, PathBuf};
 
 enum Mouse {
     Click(usize, usize),
     DragStart(usize, usize),
     Drag(usize, usize),
+}
+
+enum Action {
+    Toggle(PathBuf),
+    Open(PathBuf),
+    Ask(ExplorerDialog),
+}
+
+enum ExplorerDialog {
+    NewFile(PathBuf),
+    NewFolder(PathBuf),
+    Rename(PathBuf),
+    Delete(PathBuf),
+}
+
+fn draw_nodes(ui: &mut egui::Ui, nodes: &[Node], depth: usize, action: &mut Option<Action>) {
+    for node in nodes {
+        ui.horizontal(|ui| {
+            ui.add_space(depth as f32 * 14.0);
+            let marker = if !node.is_dir {
+                "  "
+            } else if node.expanded {
+                "v "
+            } else {
+                "> "
+            };
+            let label = egui::RichText::new(format!("{}{}", marker, node.name)).monospace();
+            let response = ui.selectable_label(false, label);
+            if response.clicked() {
+                *action = Some(if node.is_dir {
+                    Action::Toggle(node.path.clone())
+                } else {
+                    Action::Open(node.path.clone())
+                });
+            }
+            response.context_menu(|ui| {
+                let dir = if node.is_dir {
+                    node.path.clone()
+                } else {
+                    node.path
+                        .parent()
+                        .map(Path::to_path_buf)
+                        .unwrap_or_default()
+                };
+                if ui.button("New file").clicked() {
+                    *action = Some(Action::Ask(ExplorerDialog::NewFile(dir.clone())));
+                    ui.close();
+                }
+                if ui.button("New folder").clicked() {
+                    *action = Some(Action::Ask(ExplorerDialog::NewFolder(dir.clone())));
+                    ui.close();
+                }
+                ui.separator();
+                if ui.button("Rename").clicked() {
+                    *action = Some(Action::Ask(ExplorerDialog::Rename(node.path.clone())));
+                    ui.close();
+                }
+                if ui.button("Delete").clicked() {
+                    *action = Some(Action::Ask(ExplorerDialog::Delete(node.path.clone())));
+                    ui.close();
+                }
+            });
+        });
+        if node.expanded
+            && let Some(children) = &node.children
+        {
+            draw_nodes(ui, children, depth + 1, action);
+        }
+    }
 }
 
 struct ShellApp {
@@ -19,6 +90,11 @@ struct ShellApp {
     fm: Option<Editor>,
     fm_rows: usize,
     fm_cols: usize,
+    explorer: Explorer,
+    explorer_dialog: Option<ExplorerDialog>,
+    dialog_input: String,
+    dialog_error: Option<String>,
+    notice: Option<String>,
 }
 
 fn build_prompt() -> String {
@@ -113,6 +189,166 @@ impl ShellApp {
         }
     }
 
+    fn open_path(&mut self, path: &Path) {
+        if self.fm.as_ref().is_some_and(|editor| editor.modified) {
+            self.notice = Some("Unsaved changes: press CTRL+S or CTRL+X first".to_string());
+            return;
+        }
+        match Editor::open(&path.to_string_lossy()) {
+            Ok(editor) => {
+                self.fm = Some(editor);
+                self.notice = None;
+            }
+            Err(e) => self.notice = Some(e),
+        }
+    }
+
+    fn explorer_ui(&mut self, ui: &mut egui::Ui) {
+        if let Ok(cwd) = std::env::current_dir()
+            && cwd != self.explorer.root
+        {
+            self.explorer = Explorer::new(cwd);
+        }
+
+        let mut action: Option<Action> = None;
+        egui::Panel::left("explorer")
+            .resizable(true)
+            .default_size(240.0)
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.strong("Files");
+                    if ui.button("Refresh").clicked() {
+                        self.explorer.refresh();
+                    }
+                });
+                ui.monospace(self.explorer.root.display().to_string());
+                ui.separator();
+                if let Some(notice) = &self.notice {
+                    ui.colored_label(Color32::LIGHT_RED, notice);
+                }
+                if let Some(error) = &self.explorer.error {
+                    ui.colored_label(Color32::LIGHT_RED, error);
+                }
+                egui::ScrollArea::vertical()
+                    .auto_shrink([false; 2])
+                    .show(ui, |ui| {
+                        draw_nodes(ui, &self.explorer.nodes, 0, &mut action);
+                    });
+            });
+
+        match action {
+            Some(Action::Toggle(path)) => self.explorer.toggle(&path),
+            Some(Action::Open(path)) => self.open_path(&path),
+            Some(Action::Ask(dialog)) => {
+                self.dialog_input = match &dialog {
+                    ExplorerDialog::Rename(path) => path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                        .unwrap_or_default(),
+                    _ => String::new(),
+                };
+                self.dialog_error = None;
+                self.explorer_dialog = Some(dialog);
+            }
+            None => {}
+        }
+    }
+
+    fn dialog_ui(&mut self, ctx: &egui::Context) {
+        let Some(dialog) = self.explorer_dialog.take() else {
+            return;
+        };
+        let title = match &dialog {
+            ExplorerDialog::NewFile(_) => "New file",
+            ExplorerDialog::NewFolder(_) => "New folder",
+            ExplorerDialog::Rename(_) => "Rename",
+            ExplorerDialog::Delete(_) => "Delete",
+        };
+        let mut submit = false;
+        let mut cancel = false;
+        egui::Window::new(title)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, [0.0, 0.0])
+            .show(ctx, |ui| {
+                match &dialog {
+                    ExplorerDialog::Delete(path) => {
+                        let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("?");
+                        ui.label(format!("Really delete '{}'?", name));
+                    }
+                    _ => {
+                        let response = ui.text_edit_singleline(&mut self.dialog_input);
+                        response.request_focus();
+                        if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                            submit = true;
+                        }
+                    }
+                }
+                if let Some(error) = &self.dialog_error {
+                    ui.colored_label(Color32::LIGHT_RED, error);
+                }
+                ui.horizontal(|ui| {
+                    if ui.button("OK").clicked() {
+                        submit = true;
+                    }
+                    if ui.button("Cancel").clicked() {
+                        cancel = true;
+                    }
+                });
+                if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                    cancel = true;
+                }
+            });
+
+        if cancel {
+            self.dialog_error = None;
+            return;
+        }
+        if submit {
+            match self.run_dialog(&dialog) {
+                Ok(()) => {
+                    self.dialog_error = None;
+                    self.explorer.refresh();
+                    return;
+                }
+                Err(e) => self.dialog_error = Some(e),
+            }
+        }
+        self.explorer_dialog = Some(dialog);
+    }
+
+    fn run_dialog(&mut self, dialog: &ExplorerDialog) -> Result<(), String> {
+        match dialog {
+            ExplorerDialog::NewFile(dir) => {
+                let path = explorer::create_file(dir, self.dialog_input.trim())?;
+                self.open_path(&path);
+                Ok(())
+            }
+            ExplorerDialog::NewFolder(dir) => {
+                explorer::create_dir(dir, self.dialog_input.trim()).map(|_| ())
+            }
+            ExplorerDialog::Rename(path) => {
+                let new_path = explorer::rename_path(path, self.dialog_input.trim())?;
+                if let Some(editor) = self.fm.as_mut()
+                    // Editor-Pfad kann relativ sein, der Baum-Pfad ist absolut
+                    && std::path::absolute(&editor.file_path).is_ok_and(|p| p == *path)
+                {
+                    editor.file_path = new_path.to_string_lossy().into_owned();
+                }
+                Ok(())
+            }
+            ExplorerDialog::Delete(path) => {
+                explorer::delete_path(path, &self.explorer.root)?;
+                if self.fm.as_ref().is_some_and(|editor| {
+                    std::path::absolute(&editor.file_path).is_ok_and(|p| p.starts_with(path))
+                }) {
+                    self.fm = None;
+                }
+                Ok(())
+            }
+        }
+    }
+
     fn shell_ui(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
 
@@ -146,14 +382,24 @@ impl ShellApp {
                             self.input.clear();
                         }
 
-                        response.request_focus();
+                        // Fokus nur zurueckholen, wenn kein Dialog offen ist, sonst landet die
+                        // Eingabe des Dialogs in der Shell
+                        if self.explorer_dialog.is_none() {
+                            response.request_focus();
+                        }
                     });
                 });
         });
     }
 
     fn fm_ui(&mut self, ui: &mut egui::Ui) {
-        let events = ui.input(|i| i.events.clone());
+        // Solange ein Dialog des Datei-Baums offen ist, bekommt der Editor keine Tasten,
+        // sonst wuerde der Name auch in die Datei getippt
+        let events = if self.explorer_dialog.is_some() {
+            Vec::new()
+        } else {
+            ui.input(|i| i.events.clone())
+        };
         let ctrl_held = ui.input(|i| i.modifiers.ctrl);
         let mut close = false;
         if let Some(editor) = self.fm.as_mut() {
@@ -374,6 +620,8 @@ impl ShellApp {
 
 impl eframe::App for ShellApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.explorer_ui(ui);
+        self.dialog_ui(ui.ctx());
         if self.fm.is_some() {
             self.fm_ui(ui);
         } else {
@@ -384,7 +632,7 @@ impl eframe::App for ShellApp {
 
 fn main() -> eframe::Result {
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
-        .expect("icon.png ist keine gueltige PNG");
+        .expect("icon.png is not a valid PNG");
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -405,6 +653,13 @@ fn main() -> eframe::Result {
                 fm: None,
                 fm_rows: 20,
                 fm_cols: 80,
+                explorer: Explorer::new(
+                    std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
+                ),
+                explorer_dialog: None,
+                dialog_input: String::new(),
+                dialog_error: None,
+                notice: None,
             }))
         }),
     )

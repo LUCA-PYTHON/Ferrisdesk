@@ -4,6 +4,7 @@ pub mod history;
 pub mod parser;
 pub mod state;
 pub mod names;
+pub mod explorer;
 
 use parser::{Command, identify, parse_line};
 use state::{ShellState, expand};
