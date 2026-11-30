@@ -9,7 +9,13 @@ winresource = "0.1"
 
 [dependencies]
 crossterm = "0.28"
-eframe = "0.37.0"
+eframe = { version = "0.37.0", default-features = false, features = [
+    "glow",
+    "default_fonts",
+    "clipboard",
+    "wayland",
+    "x11",
+] }
 
 [package.metadata.packager]
 product-name = "Rust Shell"

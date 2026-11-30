@@ -2,9 +2,9 @@
 // 'super' nur in Eltern Modul sichtbar (fm.rs)
 use super::{Dialog, Editor, MessageKind, Snapshot};
 use crate::names::validate_filename;
+use crossterm::event::{KeyCode, KeyModifiers};
 use std::fs;
 use std::path::Path;
-use crossterm::event::{KeyCode, KeyModifiers};
 
 fn find_characters(list: &[char], item: &[char], from: usize) -> Option<usize> {
     if item.len() > list.len() {

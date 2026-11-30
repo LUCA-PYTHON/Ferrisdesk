@@ -1,10 +1,10 @@
 pub mod builtins;
+pub mod explorer;
 pub mod file_managment;
 pub mod history;
+pub mod names;
 pub mod parser;
 pub mod state;
-pub mod names;
-pub mod explorer;
 
 use parser::{Command, identify, parse_line};
 use state::{ShellState, expand};
