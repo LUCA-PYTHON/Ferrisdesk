@@ -35,7 +35,7 @@ pub const SHORTCUTS: [(&str, &str); 13] = [
     ("CTRL+U", "Paste line"),
     ("CTRL+R", "Rename"),
     ("CTRL+F", "Search"),
-    ("CTRL+B", "Undo"),
+    ("CTRL+Z", "Undo"),
     ("CTRL+A", "Select all"),
     ("CTRL+C", "Copy"),
     ("CTRL+I", "Info"),
