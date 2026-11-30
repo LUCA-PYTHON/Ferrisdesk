@@ -4,6 +4,7 @@ use crossterm::event::{KeyCode, KeyModifiers};
 use eframe::egui::{self, Color32};
 use rust_shell::explorer::{self, Explorer, Node, absolute_clean};
 use rust_shell::file_managment::{Editor, MessageKind, SHORTCUTS};
+use rust_shell::settings::{self, ThemeChoice};
 use rust_shell::state::ShellState;
 use rust_shell::{Flow, execute};
 use std::path::{Path, PathBuf};
@@ -93,11 +94,45 @@ struct ShellApp {
     fm: Option<Editor>,
     fm_rows: usize,
     fm_cols: usize,
+    theme: ThemeChoice,
     explorer: Option<Explorer>,
     explorer_dialog: Option<ExplorerDialog>,
     dialog_input: String,
     dialog_error: Option<String>,
     notice: Option<String>,
+}
+
+struct Palette {
+    prompt: Color32,
+    notice: Color32,
+    line_number: Color32,
+    selection: Color32,
+}
+
+fn palette(dark: bool) -> Palette {
+    if dark {
+        Palette {
+            prompt: Color32::from_rgb(120, 200, 120),
+            notice: Color32::LIGHT_RED,
+            line_number: Color32::from_gray(120),
+            selection: Color32::from_rgb(60, 90, 140),
+        }
+    } else {
+        Palette {
+            prompt: Color32::from_rgb(0, 110, 0),
+            notice: Color32::from_rgb(180, 0, 0),
+            line_number: Color32::from_gray(130),
+            selection: Color32::from_rgb(173, 214, 255),
+        }
+    }
+}
+
+fn preference(choice: ThemeChoice) -> egui::ThemePreference {
+    match choice {
+        ThemeChoice::Dark => egui::ThemePreference::Dark,
+        ThemeChoice::Light => egui::ThemePreference::Light,
+        ThemeChoice::System => egui::ThemePreference::System,
+    }
 }
 
 fn build_prompt() -> String {
@@ -185,8 +220,38 @@ impl ShellApp {
         match flow {
             Flow::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             Flow::FileManager(path) => self.open_file_manager(path),
+            Flow::Theme(name) => self.theme_command(name, ctx),
             Flow::Continue => {}
         }
+    }
+
+    fn set_theme(&mut self, ctx: &egui::Context, choice: ThemeChoice) {
+        self.theme = choice;
+        ctx.set_theme(preference(choice));
+        settings::save_theme(choice);
+    }
+
+    fn theme_command(&mut self, name: Option<String>, ctx: &egui::Context) {
+        let Some(name) = name else {
+            self.output.push_str(&format!(
+                "theme: {} (use: theme dark|light|system)\n",
+                self.theme.name()
+            ));
+            return;
+        };
+        match ThemeChoice::parse(&name) {
+            Some(choice) => {
+                self.set_theme(ctx, choice);
+                self.output.push_str(&format!("theme: {}\n", choice.name()));
+            }
+            None => self.output.push_str("theme: use dark, light or system\n"),
+        }
+    }
+
+    fn hide_explorer(&mut self) {
+        self.explorer = None;
+        self.explorer_dialog = None;
+        self.notice = None;
     }
 
     fn open_file_manager(&mut self, arg: Option<String>) {
@@ -215,9 +280,7 @@ impl ShellApp {
             return;
         }
         self.fm = None;
-        self.explorer = None;
-        self.explorer_dialog = None;
-        self.notice = None;
+        self.hide_explorer();
     }
 
     fn open_path(&mut self, path: &Path) {
@@ -256,10 +319,10 @@ impl ShellApp {
                 ui.monospace(explorer.root.display().to_string());
                 ui.separator();
                 if let Some(notice) = &self.notice {
-                    ui.colored_label(Color32::LIGHT_RED, notice);
+                    ui.colored_label(palette(ui.visuals().dark_mode).notice, notice);
                 }
                 if let Some(error) = &explorer.error {
-                    ui.colored_label(Color32::LIGHT_RED, error);
+                    ui.colored_label(palette(ui.visuals().dark_mode).notice, error);
                 }
                 egui::ScrollArea::vertical()
                     .auto_shrink([false; 2])
@@ -339,7 +402,7 @@ impl ShellApp {
                     }
                 }
                 if let Some(error) = &self.dialog_error {
-                    ui.colored_label(Color32::LIGHT_RED, error);
+                    ui.colored_label(palette(ui.visuals().dark_mode).notice, error);
                 }
                 ui.horizontal(|ui| {
                     if ui.button("OK").clicked() {
@@ -424,7 +487,7 @@ impl ShellApp {
                         ui.label(
                             egui::RichText::new(&prompt)
                                 .monospace()
-                                .color(Color32::from_rgb(120, 200, 120)),
+                                .color(palette(ui.visuals().dark_mode).prompt),
                         );
 
                         let response = ui.add(
@@ -481,11 +544,20 @@ impl ShellApp {
         }
 
         if close {
+            let mut deleted = false;
             if let Some(editor) = self.fm.take()
                 && editor.file_deleted
             {
+                deleted = true;
                 self.output
                     .push_str(&format!("fm: {} deleted\n", editor.file_path));
+            }
+            if deleted {
+                if let Some(explorer) = self.explorer.as_mut() {
+                    explorer.refresh();
+                }
+            } else {
+                self.hide_explorer();
             }
             ui.ctx().request_repaint();
             return;
@@ -588,6 +660,7 @@ impl ShellApp {
                 mouse = Some(Mouse::Click(r, c));
             }
 
+            let colors = palette(ui.visuals().dark_mode);
             let text_color = ui.visuals().text_color();
             let background = ui.visuals().panel_fill;
 
@@ -612,7 +685,7 @@ impl ShellApp {
                 let selected_format = egui::TextFormat {
                     font_id: font.clone(),
                     color: text_color,
-                    background: Color32::from_rgb(60, 90, 140),
+                    background: colors.selection,
                     ..Default::default()
                 };
 
@@ -622,7 +695,7 @@ impl ShellApp {
                     0.0,
                     egui::TextFormat {
                         font_id: font.clone(),
-                        color: Color32::DARK_GRAY,
+                        color: colors.line_number,
                         ..Default::default()
                     },
                 );
@@ -676,6 +749,10 @@ impl ShellApp {
 
 impl eframe::App for ShellApp {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if ui.input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::T)) {
+            let next = self.theme.next();
+            self.set_theme(ui.ctx(), next);
+        }
         self.explorer_ui(ui);
         self.dialog_ui(ui.ctx());
         if self.fm.is_some() {
@@ -701,7 +778,9 @@ fn main() -> eframe::Result {
     eframe::run_native(
         "Rust Shell",
         options,
-        Box::new(|_cc| {
+        Box::new(|cc| {
+            let theme = settings::load_theme();
+            cc.egui_ctx.set_theme(preference(theme));
             Ok(Box::new(ShellApp {
                 state: ShellState::new(),
                 input: String::new(),
@@ -709,6 +788,7 @@ fn main() -> eframe::Result {
                 fm: None,
                 fm_rows: 20,
                 fm_cols: 80,
+                theme,
                 explorer: None,
                 explorer_dialog: None,
                 dialog_input: String::new(),

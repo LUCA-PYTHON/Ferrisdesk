@@ -65,6 +65,7 @@ Befehle:
   -> export <name>=<value>
   -> env <NAME>
   -> fm [path]
+  -> theme [dark|light|system]
   -> help                         Hilfe Menu anzeigen
 ";
     write!(out, "{}", text).map_err(io_err)

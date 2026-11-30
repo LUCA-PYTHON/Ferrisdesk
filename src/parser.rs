@@ -8,6 +8,7 @@ pub enum Command<'a> {
     Export(&'a [&'a str]),
     Env(&'a [&'a str]),
     Fm(&'a [&'a str]),
+    Theme(&'a [&'a str]),
     Help,
     Other(&'a str, &'a [&'a str]),
 }
@@ -44,6 +45,10 @@ pub fn identify<'a>(parts: &'a [&'a str]) -> Command<'a> {
 
     if parts[0] == "fm" {
         return Command::Fm(&parts[1..]);
+    }
+
+    if parts[0] == "theme" {
+        return Command::Theme(&parts[1..]);
     }
 
     if parts[0] == "help" || parts[0] == "h" {

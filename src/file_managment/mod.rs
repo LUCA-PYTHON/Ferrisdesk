@@ -25,7 +25,7 @@ pub struct Snapshot {
     pub cursor_col: usize,
 }
 
-pub const SHORTCUTS: [(&str, &str); 13] = [
+pub const SHORTCUTS: [(&str, &str); 14] = [
     ("CTRL+X", "Close"),
     ("CTRL+S", "Save"),
     ("CTRL+SHIFT+S", "Save as"),
@@ -39,6 +39,7 @@ pub const SHORTCUTS: [(&str, &str); 13] = [
     ("CTRL+A", "Select all"),
     ("CTRL+C", "Copy"),
     ("CTRL+I", "Info"),
+    ("CTRL+T", "Theme"),
 ];
 
 pub struct Editor {
