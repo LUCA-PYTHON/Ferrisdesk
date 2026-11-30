@@ -2,7 +2,7 @@ use crate::names::validate_filename;
 use std::collections::HashSet;
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 
 const IGNORED: [&str; 2] = [".git", "target"];
 
@@ -170,4 +170,19 @@ pub fn delete_path(path: &Path, root: &Path) -> Result<(), String> {
         fs::remove_file(path)
     };
     result.map_err(|e| format!("{}: {}", path.display(), e))
+}
+
+pub fn absolute_clean(path: &Path) -> io::Result<PathBuf> {
+    let absolute = std::path::absolute(path)?;
+    let mut clean = PathBuf::new();
+    for component in absolute.components() {
+        match component {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                clean.pop();
+            }
+            other => clean.push(other.as_os_str()),
+        }
+    }
+    Ok(clean)
 }

@@ -2,7 +2,7 @@
 
 use crossterm::event::{KeyCode, KeyModifiers};
 use eframe::egui::{self, Color32};
-use rust_shell::explorer::{self, Explorer, Node};
+use rust_shell::explorer::{self, Explorer, Node, absolute_clean};
 use rust_shell::file_managment::{Editor, MessageKind, SHORTCUTS};
 use rust_shell::state::ShellState;
 use rust_shell::{Flow, execute};
@@ -18,6 +18,8 @@ enum Action {
     Toggle(PathBuf),
     Open(PathBuf),
     Ask(ExplorerDialog),
+    Refresh,
+    Close,
 }
 
 enum ExplorerDialog {
@@ -90,7 +92,7 @@ struct ShellApp {
     fm: Option<Editor>,
     fm_rows: usize,
     fm_cols: usize,
-    explorer: Explorer,
+    explorer: Option<Explorer>,
     explorer_dialog: Option<ExplorerDialog>,
     dialog_input: String,
     dialog_error: Option<String>,
@@ -181,12 +183,40 @@ impl ShellApp {
 
         match flow {
             Flow::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-            Flow::OpenFile(path) => match Editor::open(&path) {
-                Ok(editor) => self.fm = Some(editor),
-                Err(e) => self.output.push_str(&format!("{}\n", e)),
-            },
+            Flow::FileManager(path) => self.open_file_manager(path),
             Flow::Continue => {}
         }
+    }
+
+    fn open_file_manager(&mut self, arg: Option<String>) {
+        let given = arg.unwrap_or_else(|| ".".to_string());
+        let abs = absolute_clean(Path::new(&given)).unwrap_or_else(|_| PathBuf::from(&given));
+        if abs.is_dir() {
+            self.explorer = Some(Explorer::new(abs));
+            self.notice = None;
+            return;
+        }
+        match Editor::open(&given) {
+            Ok(editor) => {
+                self.fm = Some(editor);
+                self.notice = None;
+                if let Some(dir) = abs.parent().filter(|dir| dir.is_dir()) {
+                    self.explorer = Some(Explorer::new(dir.to_path_buf()));
+                }
+            }
+            Err(e) => self.output.push_str(&format!("{}\n", e)),
+        }
+    }
+
+    fn close_file_manager(&mut self) {
+        if self.fm.as_ref().is_some_and(|editor| editor.modified) {
+            self.notice = Some("Unsaved changes: press CTRL+S or CTRL+X first".to_string());
+            return;
+        }
+        self.fm = None;
+        self.explorer = None;
+        self.explorer_dialog = None;
+        self.notice = None;
     }
 
     fn open_path(&mut self, path: &Path) {
@@ -204,11 +234,9 @@ impl ShellApp {
     }
 
     fn explorer_ui(&mut self, ui: &mut egui::Ui) {
-        if let Ok(cwd) = std::env::current_dir()
-            && cwd != self.explorer.root
-        {
-            self.explorer = Explorer::new(cwd);
-        }
+        let Some(explorer) = self.explorer.as_ref() else {
+            return;
+        };
 
         let mut action: Option<Action> = None;
         egui::Panel::left("explorer")
@@ -218,26 +246,39 @@ impl ShellApp {
                 ui.horizontal(|ui| {
                     ui.strong("Files");
                     if ui.button("Refresh").clicked() {
-                        self.explorer.refresh();
+                        action = Some(Action::Refresh);
+                    }
+                    if ui.button("Close").clicked() {
+                        action = Some(Action::Close);
                     }
                 });
-                ui.monospace(self.explorer.root.display().to_string());
+                ui.monospace(explorer.root.display().to_string());
                 ui.separator();
                 if let Some(notice) = &self.notice {
                     ui.colored_label(Color32::LIGHT_RED, notice);
                 }
-                if let Some(error) = &self.explorer.error {
+                if let Some(error) = &explorer.error {
                     ui.colored_label(Color32::LIGHT_RED, error);
                 }
                 egui::ScrollArea::vertical()
                     .auto_shrink([false; 2])
                     .show(ui, |ui| {
-                        draw_nodes(ui, &self.explorer.nodes, 0, &mut action);
+                        draw_nodes(ui, &explorer.nodes, 0, &mut action);
                     });
             });
 
         match action {
-            Some(Action::Toggle(path)) => self.explorer.toggle(&path),
+            Some(Action::Toggle(path)) => {
+                if let Some(explorer) = self.explorer.as_mut() {
+                    explorer.toggle(&path);
+                }
+            }
+            Some(Action::Refresh) => {
+                if let Some(explorer) = self.explorer.as_mut() {
+                    explorer.refresh();
+                }
+            }
+            Some(Action::Close) => self.close_file_manager(),
             Some(Action::Open(path)) => self.open_path(&path),
             Some(Action::Ask(dialog)) => {
                 self.dialog_input = match &dialog {
@@ -308,7 +349,9 @@ impl ShellApp {
             match self.run_dialog(&dialog) {
                 Ok(()) => {
                     self.dialog_error = None;
-                    self.explorer.refresh();
+                    if let Some(explorer) = self.explorer.as_mut() {
+                        explorer.refresh();
+                    }
                     return;
                 }
                 Err(e) => self.dialog_error = Some(e),
@@ -338,7 +381,12 @@ impl ShellApp {
                 Ok(())
             }
             ExplorerDialog::Delete(path) => {
-                explorer::delete_path(path, &self.explorer.root)?;
+                let root = self
+                    .explorer
+                    .as_ref()
+                    .map(|explorer| explorer.root.clone())
+                    .ok_or("No file tree open")?;
+                explorer::delete_path(path, &root)?;
                 if self.fm.as_ref().is_some_and(|editor| {
                     std::path::absolute(&editor.file_path).is_ok_and(|p| p.starts_with(path))
                 }) {
@@ -653,9 +701,7 @@ fn main() -> eframe::Result {
                 fm: None,
                 fm_rows: 20,
                 fm_cols: 80,
-                explorer: Explorer::new(
-                    std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
-                ),
+                explorer: None,
                 explorer_dialog: None,
                 dialog_input: String::new(),
                 dialog_error: None,

@@ -13,7 +13,7 @@ use std::io::Write;
 pub enum Flow {
     Continue,
     Exit,
-    OpenFile(String),
+    FileManager(Option<String>),
 }
 
 pub fn execute(line: &str, state: &mut ShellState, out: &mut impl Write) -> Flow {
@@ -29,15 +29,7 @@ pub fn execute(line: &str, state: &mut ShellState, out: &mut impl Write) -> Flow
         Command::Cd(args) => builtins::cd(args),
         Command::Export(args) => builtins::export(args, state),
         Command::Env(args) => builtins::env_cmd(args, state, out),
-        Command::Fm(args) => {
-            return match args.first() {
-                Some(path) => Flow::OpenFile(path.to_string()),
-                None => {
-                    let _ = writeln!(out, "fm: missing argument");
-                    Flow::Continue
-                }
-            };
-        }
+        Command::Fm(args) => return Flow::FileManager(args.first().map(|path| path.to_string())),
         Command::Help => builtins::help(out),
         Command::Other(name, args) => {
             writeln!(out, "Command: {:?}\nArgs: {:?}", name, args).map_err(|e| e.to_string())

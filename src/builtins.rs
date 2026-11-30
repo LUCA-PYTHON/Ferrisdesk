@@ -64,7 +64,7 @@ Befehle:
   -> cd <path>
   -> export <name>=<value>
   -> env <NAME>
-  -> fm <path>
+  -> fm [path]
   -> help                         Hilfe Menu anzeigen
 ";
     write!(out, "{}", text).map_err(io_err)
