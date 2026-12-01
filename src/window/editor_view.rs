@@ -1,6 +1,6 @@
 use super::*;
 use eframe::egui::{self, Color32};
-use rust_shell::editor::{MessageKind, SHORTCUTS};
+use rust_shell::editor::{EditorDialog, MessageKind, SHORTCUTS};
 
 pub(super) enum MouseAction {
     Click(usize, usize),
@@ -32,6 +32,9 @@ impl MainWindow {
                         break 'events;
                     }
                 }
+                if editor.dialog == EditorDialog::Nothing {
+                    self.quit_after_close = false;
+                }
             }
             if let Some(text) = editor.pending_clipboard.take() {
                 ui.ctx().copy_text(text);
@@ -40,6 +43,9 @@ impl MainWindow {
         }
 
         if close {
+            if self.quit_after_close {
+                ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+            }
             let mut deleted = false;
             if let Some(editor) = self.fm.take()
                 && editor.file_deleted

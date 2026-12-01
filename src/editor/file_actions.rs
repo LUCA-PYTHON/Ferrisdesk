@@ -78,7 +78,7 @@ impl Editor {
         }
     }
 
-    pub(super) fn close(&mut self) -> bool {
+    pub fn close(&mut self) -> bool {
         if self.modified {
             self.dialog = EditorDialog::ConfirmClose;
             self.set_prompt("Close without saving? (y/n)");

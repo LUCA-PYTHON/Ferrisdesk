@@ -28,6 +28,7 @@ pub struct MainWindow {
     dialog_input: String,
     dialog_error: Option<String>,
     notice: Option<String>,
+    quit_after_close: bool,
 }
 
 fn build_prompt() -> String {
@@ -54,16 +55,29 @@ impl MainWindow {
             dialog_input: String::new(),
             dialog_error: None,
             notice: None,
+            quit_after_close: false,
         }
     }
 }
 
 impl eframe::App for MainWindow {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        if ui.input(|i| i.viewport().close_requested())
+            && let Some(editor) = self.fm.as_mut()
+            && editor.modified
+        {
+            ui.ctx()
+                .send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.explorer_dialog = None;
+            editor.close();
+            self.quit_after_close = true;
+        }
+
         if ui.input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::T)) {
             let next = self.theme.next();
             self.set_theme(ui.ctx(), next);
         }
+
         self.draw_sidebar(ui);
         self.draw_popup(ui.ctx());
         if self.fm.is_some() {

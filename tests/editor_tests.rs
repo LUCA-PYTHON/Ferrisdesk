@@ -1,150 +1,198 @@
-use rust_shell::folder_tree::{
-    FolderTree, clean_absolute_path, create_file, create_folder, delete_entry, read_folder_sorted,
-    rename_entry,
-};
+use crossterm::event::{KeyCode, KeyModifiers};
+use rust_shell::editor::{Editor, EditorDialog};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-fn temp_tree(name: &str) -> PathBuf {
-    let root = std::env::temp_dir().join(format!("rs_ex_{}_{}", std::process::id(), name));
-    let _ = fs::remove_dir_all(&root);
-    fs::create_dir_all(root.join("b_ordner/unter")).unwrap();
-    fs::create_dir_all(root.join("a_ordner")).unwrap();
-    fs::create_dir_all(root.join(".git")).unwrap();
-    fs::write(root.join("z.txt"), "z").unwrap();
-    fs::write(root.join("A.txt"), "a").unwrap();
-    fs::write(root.join("b_ordner/datei.txt"), "d").unwrap();
-    root
+const ROWS: usize = 20;
+
+fn temp_file(name: &str, content: Option<&str>) -> PathBuf {
+    let path = std::env::temp_dir().join(format!("rs_ed_{}_{}.txt", std::process::id(), name));
+    let _ = fs::remove_file(&path);
+    if let Some(text) = content {
+        fs::write(&path, text).unwrap();
+    }
+    path
+}
+
+fn open(path: &PathBuf) -> Editor {
+    Editor::open(path.to_str().unwrap()).unwrap()
+}
+
+fn key(editor: &mut Editor, code: KeyCode) -> bool {
+    editor.press_key(code, KeyModifiers::NONE, ROWS)
+}
+
+fn ctrl(editor: &mut Editor, c: char) -> bool {
+    editor.press_key(KeyCode::Char(c), KeyModifiers::CONTROL, ROWS)
+}
+
+fn type_text(editor: &mut Editor, text: &str) {
+    for c in text.chars() {
+        key(editor, KeyCode::Char(c));
+    }
+}
+
+fn line(editor: &Editor, row: usize) -> String {
+    editor.lines[row].iter().collect()
 }
 
 #[test]
-fn folders_come_first_and_names_are_sorted() {
-    let root = temp_tree("sort");
-    let names: Vec<String> = read_folder_sorted(&root)
-        .unwrap()
-        .into_iter()
-        .map(|n| n.name)
-        .collect();
-    assert_eq!(names, ["a_ordner", "b_ordner", "A.txt", "z.txt"]);
-    fs::remove_dir_all(&root).ok();
+fn typing_inserts_text_and_marks_modified() {
+    let path = temp_file("typing", None);
+    let mut editor = open(&path);
+    assert!(!editor.modified);
+
+    type_text(&mut editor, "abc");
+
+    assert_eq!(line(&editor, 0), "abc");
+    assert_eq!(editor.cursor_col, 3);
+    assert!(editor.modified);
 }
 
 #[test]
-fn git_folder_is_ignored() {
-    let root = temp_tree("ignore");
-    let nodes = read_folder_sorted(&root).unwrap();
-    assert!(nodes.iter().all(|n| n.name != ".git"));
-    fs::remove_dir_all(&root).ok();
+fn enter_splits_line_and_backspace_joins_again() {
+    let path = temp_file("enter", Some("abcd"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::Right);
+    key(&mut editor, KeyCode::Right);
+
+    key(&mut editor, KeyCode::Enter);
+    assert_eq!(line(&editor, 0), "ab");
+    assert_eq!(line(&editor, 1), "cd");
+    assert_eq!((editor.cursor_row, editor.cursor_col), (1, 0));
+
+    key(&mut editor, KeyCode::Backspace);
+    assert_eq!(editor.lines.len(), 1);
+    assert_eq!(line(&editor, 0), "abcd");
+    assert_eq!((editor.cursor_row, editor.cursor_col), (0, 2));
+    fs::remove_file(&path).ok();
 }
 
 #[test]
-fn toggle_loads_children_lazily() {
-    let root = temp_tree("toggle");
-    let mut folder_tree = FolderTree::new(root.clone());
-    let folder = root.join("b_ordner");
+fn undo_restores_previous_text() {
+    let path = temp_file("undo", Some("abc"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::End);
 
-    let before = folder_tree.nodes.iter().find(|n| n.path == folder).unwrap();
-    assert!(before.children.is_none());
+    type_text(&mut editor, "xyz");
+    assert_eq!(line(&editor, 0), "abcxyz");
 
-    folder_tree.open_or_close(&folder);
-    let after = folder_tree.nodes.iter().find(|n| n.path == folder).unwrap();
-    assert!(after.expanded);
-    assert_eq!(after.children.as_ref().unwrap().len(), 2);
+    ctrl(&mut editor, 'z');
+    assert_eq!(line(&editor, 0), "abc");
 
-    folder_tree.open_or_close(&folder);
-    let closed = folder_tree.nodes.iter().find(|n| n.path == folder).unwrap();
-    assert!(!closed.expanded);
-    fs::remove_dir_all(&root).ok();
+    ctrl(&mut editor, 'z');
+    assert_eq!(line(&editor, 0), "abc");
+    fs::remove_file(&path).ok();
 }
 
 #[test]
-fn refresh_keeps_expanded_folders() {
-    let root = temp_tree("refresh");
-    let mut folder_tree = FolderTree::new(root.clone());
-    let folder = root.join("b_ordner");
-    folder_tree.open_or_close(&folder);
+fn select_all_and_copy_fill_clipboard() {
+    let path = temp_file("copy", Some("eins\nzwei"));
+    let mut editor = open(&path);
 
-    fs::write(folder.join("neu.txt"), "n").unwrap();
-    folder_tree.refresh();
+    ctrl(&mut editor, 'a');
+    ctrl(&mut editor, 'c');
 
-    let node = folder_tree.nodes.iter().find(|n| n.path == folder).unwrap();
-    assert!(node.expanded);
-    assert_eq!(node.children.as_ref().unwrap().len(), 3);
-    fs::remove_dir_all(&root).ok();
+    assert_eq!(editor.pending_clipboard.as_deref(), Some("eins\nzwei"));
+    fs::remove_file(&path).ok();
 }
 
 #[test]
-fn create_rename_delete_file() {
-    let root = temp_tree("ops");
-    let file = create_file(&root, "neu.txt").unwrap();
-    assert!(file.exists());
-    assert!(create_file(&root, "neu.txt").is_err());
-    assert!(create_file(&root, "a:b").is_err());
+fn paste_text_inserts_multiple_lines() {
+    let path = temp_file("paste", Some("ab"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::Right);
 
-    let renamed = rename_entry(&file, "umbenannt.txt").unwrap();
-    assert!(renamed.exists());
-    assert!(!file.exists());
-    assert!(rename_entry(&renamed, "z.txt").is_err());
+    editor.paste_text("X\nY");
 
-    delete_entry(&renamed, &root).unwrap();
-    assert!(!renamed.exists());
-    fs::remove_dir_all(&root).ok();
+    assert_eq!(line(&editor, 0), "aX");
+    assert_eq!(line(&editor, 1), "Yb");
+    assert!(editor.modified);
+    fs::remove_file(&path).ok();
 }
 
 #[test]
-fn create_and_delete_folder_and_protect_root() {
-    let root = temp_tree("dirs");
-    let folder = create_folder(&root, "neu").unwrap();
-    assert!(folder.is_dir());
-    assert!(create_folder(&root, "neu").is_err());
+fn mouse_selection_is_replaced_by_typing() {
+    let path = temp_file("mouse", Some("hello world"));
+    let mut editor = open(&path);
 
-    delete_entry(&folder, &root).unwrap();
-    assert!(!folder.exists());
+    editor.mouse_drag_start(0, 0);
+    editor.mouse_drag(0, 5);
+    assert_eq!(editor.selected_text().as_deref(), Some("hello"));
 
-    assert!(delete_entry(&root, &root).is_err());
-    assert!(root.exists());
-    fs::remove_dir_all(&root).ok();
+    key(&mut editor, KeyCode::Char('X'));
+    assert_eq!(line(&editor, 0), "X world");
+    fs::remove_file(&path).ok();
 }
 
 #[test]
-fn absolute_clean_resolves_dot_and_dotdot() {
-    let cwd = std::env::current_dir().unwrap();
-    assert_eq!(clean_absolute_path(Path::new(".")).unwrap(), cwd);
-    assert_eq!(clean_absolute_path(Path::new("./a/..")).unwrap(), cwd);
-}
+fn cut_line_and_paste_line() {
+    let path = temp_file("cutline", Some("eins\nzwei\ndrei"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::Down);
 
-#[cfg(unix)]
-#[test]
-fn absolute_clean_handles_unix_paths() {
-    assert_eq!(
-        clean_absolute_path(Path::new("/a/b/../c/./d")).unwrap(),
-        PathBuf::from("/a/c/d")
-    );
-    assert_eq!(
-        clean_absolute_path(Path::new("/..")).unwrap(),
-        PathBuf::from("/")
-    );
+    ctrl(&mut editor, 'k');
+    assert_eq!(editor.lines.len(), 2);
+    assert_eq!(line(&editor, 1), "drei");
+
+    ctrl(&mut editor, 'u');
+    assert_eq!(editor.lines.len(), 3);
+    assert_eq!(line(&editor, 1), "zwei");
+    fs::remove_file(&path).ok();
 }
 
 #[test]
-fn go_up_moves_root_to_parent_and_keeps_old_root_open() {
-    let root = temp_tree("up");
-    let child = root.join("b_ordner");
-    let mut folder_tree = FolderTree::new(child.clone());
+fn search_jumps_to_next_match() {
+    let path = temp_file("search", Some("foo bar\nbaz foo"));
+    let mut editor = open(&path);
 
-    assert!(folder_tree.go_to_parent());
+    ctrl(&mut editor, 'f');
+    assert!(editor.dialog == EditorDialog::Search);
+    type_text(&mut editor, "foo");
+    key(&mut editor, KeyCode::Enter);
 
-    assert_eq!(folder_tree.root, root);
-    let node = folder_tree.nodes.iter().find(|n| n.path == child).unwrap();
-    assert!(node.expanded);
-    assert!(node.children.as_ref().unwrap().len() >= 2);
-    fs::remove_dir_all(&root).ok();
+    assert!(editor.dialog == EditorDialog::Nothing);
+    assert_eq!((editor.cursor_row, editor.cursor_col), (1, 4));
+    fs::remove_file(&path).ok();
 }
 
-#[cfg(unix)]
 #[test]
-fn go_up_stops_at_filesystem_root() {
-    let mut folder_tree = FolderTree::new(PathBuf::from("/"));
-    assert!(!folder_tree.go_to_parent());
-    assert_eq!(folder_tree.root, PathBuf::from("/"));
+fn save_writes_file_and_clears_modified() {
+    let path = temp_file("save", Some("a\nb\n"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::End);
+    key(&mut editor, KeyCode::Char('!'));
+    assert!(editor.modified);
+
+    ctrl(&mut editor, 's');
+
+    assert!(!editor.modified);
+    assert_eq!(fs::read_to_string(&path).unwrap(), "a!\nb\n");
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn ctrl_x_closes_unmodified_editor_at_once() {
+    let path = temp_file("close_clean", Some("text"));
+    let mut editor = open(&path);
+
+    assert!(ctrl(&mut editor, 'x'));
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn ctrl_x_asks_when_modified() {
+    let path = temp_file("close_dirty", None);
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::Char('a'));
+    assert!(editor.modified);
+
+    assert!(!ctrl(&mut editor, 'x'));
+    assert!(editor.dialog == EditorDialog::ConfirmClose);
+
+    assert!(!key(&mut editor, KeyCode::Char('n')));
+    assert!(editor.dialog == EditorDialog::Nothing);
+
+    ctrl(&mut editor, 'x');
+    assert!(key(&mut editor, KeyCode::Char('y')));
 }
