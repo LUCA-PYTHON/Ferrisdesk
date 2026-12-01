@@ -54,7 +54,7 @@ fn identifies_cd_failed() {
 #[test]
 fn identifies_export() {
     let result = recognize_command(&["export", "TEST=test"]);
-    assert!(matches!(result, Command::Export(args) if args = ["TEST=test"]));
+    assert!(matches!(result, Command::Export(args) if args == ["TEST=test"]));
 }
 
 #[test]
