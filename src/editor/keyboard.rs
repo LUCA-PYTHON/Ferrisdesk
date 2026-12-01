@@ -66,7 +66,7 @@ impl Editor {
 
         match code {
             KeyCode::Char('s') | KeyCode::Char('S') if ctrl && shift => self.start_save_as(),
-            KeyCode::Char('i') if alt && !ctrl => self.show_file_info(),
+            KeyCode::Char('i') if ctrl => self.show_file_info(),
 
             KeyCode::Char(c) if !ctrl || alt => self.insert_char(c),
             KeyCode::Enter => self.insert_new_line(),

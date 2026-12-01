@@ -12,8 +12,8 @@ pub enum ThemeChoice {
 impl ThemeChoice {
     pub fn parse(text: &str) -> Option<ThemeChoice> {
         match text.trim().to_lowercase().as_str() {
-            "dark" | "dunkel" => Some(ThemeChoice::Dark),
-            "light" | "hell" => Some(ThemeChoice::Light),
+            "dark" => Some(ThemeChoice::Dark),
+            "light" => Some(ThemeChoice::Light),
             "system" => Some(ThemeChoice::System),
             _ => None,
         }

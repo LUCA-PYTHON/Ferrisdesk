@@ -5,7 +5,6 @@ fn main() {
         res.set_icon("assets/icon.ico");
         res.set("ProductName", "Rust Shell");
         res.set("FileDescription", "Rust Shell");
-        res.compile()
-            .expect("Windows-Icon could not get embeded");
+        res.compile().expect("Windows-Icon could not get embeded");
     }
 }
