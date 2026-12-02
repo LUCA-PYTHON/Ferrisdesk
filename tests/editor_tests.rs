@@ -1,7 +1,7 @@
 use crossterm::event::{KeyCode, KeyModifiers};
 use rust_shell::editor::{Editor, EditorDialog};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const ROWS: usize = 20;
 
@@ -195,4 +195,43 @@ fn ctrl_x_asks_when_modified() {
 
     ctrl(&mut editor, 'x');
     assert!(key(&mut editor, KeyCode::Char('y')));
+}
+
+fn temp_path_of(path: &Path) -> PathBuf {
+    let name = path.file_name().unwrap().to_string_lossy();
+    path.with_file_name(format!(".{}.tmp", name))
+}
+
+#[test]
+fn save_leaves_no_temp_file() {
+    let path = temp_file("save_no_tmp", Some("alt"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::End);
+    type_text(&mut editor, " neu");
+
+    ctrl(&mut editor, 's');
+
+    assert_eq!(fs::read_to_string(&path).unwrap(), "alt neu");
+    assert!(!temp_path_of(&path).exists());
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn failed_save_keeps_old_file() {
+    let path = temp_file("save_fail", Some("wichtig"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::End);
+    type_text(&mut editor, "!!!");
+
+    let blocker = temp_path_of(&path);
+    fs::create_dir(&blocker).unwrap();
+
+    ctrl(&mut editor, 's');
+
+    assert!(editor.modified);
+    assert!(editor.status_message.starts_with("Error saving"));
+    assert_eq!(fs::read_to_string(&path).unwrap(), "wichtig");
+
+    fs::remove_dir(&blocker).ok();
+    fs::remove_file(&path).ok();
 }

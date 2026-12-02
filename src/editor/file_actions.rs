@@ -1,7 +1,45 @@
 use super::{Editor, EditorDialog, MessageKind};
 use crate::file_names::check_file_name;
 use std::fs;
-use std::path::Path;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+
+fn temp_path(path: &Path) -> PathBuf {
+    let name = path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    path.with_file_name(format!(".{}.tmp", name))
+}
+
+fn write_and_replace(temp: &Path, path: &Path, text: &str) -> io::Result<()> {
+    let mut file = fs::File::create(temp)?;
+    file.write_all(text.as_bytes())?;
+    file.sync_all()?;
+
+    if let Ok(meta) = fs::metadata(path) {
+        fs::set_permissions(temp, meta.permissions())?;
+    }
+
+    if path.exists() {
+        let backup = path.with_file_name(format!(
+            "{}~",
+            path.file_name().unwrap_or_default().to_string_lossy()
+        ));
+        fs::copy(path, &backup)?;
+    }
+    fs::rename(temp, path)
+}
+
+fn write_safely(path: &Path, text: &str) -> io::Result<()> {
+    let temp = temp_path(path);
+    let result = write_and_replace(&temp, path, text);
+    if result.is_err() {
+        let _ = fs::remove_file(&temp);
+    }
+    
+    result
+}
 
 impl Editor {
     pub fn open(file_path: &str) -> Result<Editor, String> {
@@ -99,7 +137,7 @@ impl Editor {
             file_text.push_str(self.line_ending);
         }
 
-        match fs::write(&self.file_path, file_text) {
+        match write_safely(Path::new(&self.file_path), &file_text) {
             Ok(()) => {
                 self.modified = false;
                 self.set_info(format!("Saved {} lines", self.lines.len()));
