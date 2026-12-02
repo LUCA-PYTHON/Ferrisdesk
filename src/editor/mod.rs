@@ -7,6 +7,8 @@ mod status_message;
 mod text_editing;
 mod undo;
 
+pub const MAX_FILE_SIZE: u64 = 10 * 1024 * 1024;
+
 #[derive(PartialEq)]
 pub enum EditorDialog {
     Nothing,

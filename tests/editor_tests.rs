@@ -156,6 +156,7 @@ fn search_jumps_to_next_match() {
     fs::remove_file(&path).ok();
 }
 
+// modfied tests
 #[test]
 fn save_writes_file_and_clears_modified() {
     let path = temp_file("save", Some("a\nb\n"));
@@ -202,6 +203,7 @@ fn temp_path_of(path: &Path) -> PathBuf {
     path.with_file_name(format!(".{}.tmp", name))
 }
 
+//tests sicheres speichern
 #[test]
 fn save_leaves_no_temp_file() {
     let path = temp_file("save_no_tmp", Some("alt"));
@@ -233,5 +235,40 @@ fn failed_save_keeps_old_file() {
     assert_eq!(fs::read_to_string(&path).unwrap(), "wichtig");
 
     fs::remove_dir(&blocker).ok();
+    fs::remove_file(&path).ok();
+}
+
+// tests für dateityp und größe
+#[test]
+fn not_open_binary_file() {
+    let path = temp_file("binary", None);
+    fs::write(&path, [0x50, 0x4b, 0x00, 0x01, 0x02]).unwrap();
+
+    let result = Editor::open(path.to_str().unwrap());
+
+    let message = result.err().expect("binary file can not be open");
+    assert!(message.contains("binary"));
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn not_open_utf8_file() {
+    let path = temp_file("latin1", None);
+    fs::write(&path, [b'G', b'r', 0xfc, 0xdf, b'e']).unwrap();
+
+    let message = Editor::open(path.to_str().unwrap()).err().unwrap();
+    assert!(message.contains("UTF-8"));
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn not_open_too_large_file() {
+    let path = temp_file("large", None);
+    let file = fs::File::create(&path).unwrap();
+    file.set_len(rust_shell::editor::MAX_FILE_SIZE + 1).unwrap();
+
+    let message = Editor::open(path.to_str().unwrap()).err().unwrap();
+
+    assert!(message.contains("too large"));
     fs::remove_file(&path).ok();
 }
