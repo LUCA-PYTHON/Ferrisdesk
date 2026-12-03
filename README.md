@@ -133,7 +133,22 @@ Nach dem Schließen des Editors mit `STRG + X` bleibt der Ordnerbaum stehen.
 │   │   ├── variables.rs
 │   │   └── command_history.rs
 │   ├── editor/
+│   │   ├── mod.rs
+│   │   ├── file_actions.rs
+│   │   ├── keyboard.rs
+│   │   ├── search.rs
+│   │   ├── selection.rs
+│   │   ├── status_message.rs
+│   │   ├── text_editing.rs
+│   │   └── undo.rs
 │   └── window/
+│       ├── mod.rs
+│       ├── colors.rs
+│       ├── editor_view.rs
+│       ├── key_translation.rs
+│       ├── popups.rs
+│       ├── sidebar.rs
+│       └── terminal_view.rs
 └── tests/
     ├── command_reader_tests.rs
     ├── commands_tests.rs
