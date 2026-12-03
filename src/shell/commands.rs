@@ -23,7 +23,12 @@ pub fn cd(args: &[&str]) -> Result<(), String> {
             Ok(()) => Ok(()),
             Err(e) => Err(format!("cd: {}: {}", path, e)),
         },
-        None => Err(String::from("cd: missing argument")),
+        None => {
+            let home = env::var("HOME")
+                .or_else(|_| env::var("USERPROFILE"))
+                .map_err(|_| "cd: HOME Path not set".to_string())?;
+            env::set_current_dir(home).map_err(|e| format!("cd: {}", e))
+        },
     }
 }
 
