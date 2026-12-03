@@ -1,5 +1,5 @@
-use ::rust_shell::variables::ShellVariables;
-use ::rust_shell::{NextStep, run_line};
+use ::ferrisdesk::variables::ShellVariables;
+use ::ferrisdesk::{NextStep, run_line};
 
 fn run(line: &str) -> NextStep {
     let mut state = ShellVariables::new();

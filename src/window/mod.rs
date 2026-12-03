@@ -1,8 +1,8 @@
 use eframe::egui;
-use rust_shell::editor::Editor;
-use rust_shell::folder_tree::FolderTree;
-use rust_shell::settings::{self, ThemeChoice};
-use rust_shell::variables::ShellVariables;
+use ferrisdesk::editor::Editor;
+use ferrisdesk::folder_tree::FolderTree;
+use ferrisdesk::settings::{self, ThemeChoice};
+use ferrisdesk::variables::ShellVariables;
 
 mod colors;
 mod editor_view;
@@ -33,8 +33,8 @@ pub struct MainWindow {
 
 fn build_prompt() -> String {
     match std::env::current_dir() {
-        Ok(path) => format!("rust-shell: {}>", path.display()),
-        Err(..) => String::from("rust-shell>"),
+        Ok(path) => format!("ferrisdesk: {}>", path.display()),
+        Err(..) => String::from("ferrisdesk>"),
     }
 }
 

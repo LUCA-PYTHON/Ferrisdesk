@@ -1,11 +1,11 @@
 use super::*;
 use eframe::egui::{self};
-use rust_shell::{NextStep, run_line};
+use ferrisdesk::{NextStep, run_line};
 
 impl MainWindow {
     pub(super) fn run_typed_line(&mut self, prompt: &str, ctx: &egui::Context) {
         let line = std::mem::take(&mut self.input);
-        rust_shell::command_history::save_line(&line);
+        ferrisdesk::command_history::save_line(&line);
         self.output.push_str(&format!("{} {}\n", prompt, line));
 
         let mut buf: Vec<u8> = Vec::new();

@@ -1,6 +1,6 @@
-use rust_shell::command_reader::{Command, recognize_command};
-use rust_shell::commands;
-use rust_shell::variables::ShellVariables;
+use ferrisdesk::command_reader::{Command, recognize_command};
+use ferrisdesk::commands;
+use ferrisdesk::variables::ShellVariables;
 
 #[test]
 fn identifies_exit() {

@@ -1,4 +1,4 @@
-use ::rust_shell::settings::{ThemeChoice, read_theme, write_theme};
+use ::ferrisdesk::settings::{ThemeChoice, read_theme, write_theme};
 
 #[test]
 fn next_cycles_through_all_choices() {

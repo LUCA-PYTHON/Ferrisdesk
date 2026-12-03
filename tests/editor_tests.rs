@@ -1,5 +1,5 @@
 use crossterm::event::{KeyCode, KeyModifiers};
-use rust_shell::editor::{Editor, EditorDialog};
+use ferrisdesk::editor::{Editor, EditorDialog};
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -265,7 +265,7 @@ fn not_open_utf8_file() {
 fn not_open_too_large_file() {
     let path = temp_file("large", None);
     let file = fs::File::create(&path).unwrap();
-    file.set_len(rust_shell::editor::MAX_FILE_SIZE + 1).unwrap();
+    file.set_len(ferrisdesk::editor::MAX_FILE_SIZE + 1).unwrap();
 
     let message = Editor::open(path.to_str().unwrap()).err().unwrap();
 

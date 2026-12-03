@@ -1,6 +1,6 @@
 use super::*;
 use eframe::egui::{self, Color32};
-use rust_shell::settings::{self, ThemeChoice};
+use ferrisdesk::settings::{self, ThemeChoice};
 
 pub(super) struct ColorSet {
     pub(super) prompt: Color32,

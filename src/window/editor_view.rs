@@ -1,6 +1,6 @@
 use super::*;
 use eframe::egui::{self, Color32};
-use rust_shell::editor::{EditorDialog, MessageKind, SHORTCUTS};
+use ferrisdesk::editor::{EditorDialog, MessageKind, SHORTCUTS};
 
 pub(super) enum MouseAction {
     Click(usize, usize),

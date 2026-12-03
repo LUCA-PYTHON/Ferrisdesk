@@ -1,7 +1,7 @@
 use super::*;
 use eframe::egui::{self};
-use rust_shell::editor::Editor;
-use rust_shell::folder_tree::{FolderTree, TreeEntry, clean_absolute_path};
+use ferrisdesk::editor::Editor;
+use ferrisdesk::folder_tree::{FolderTree, TreeEntry, clean_absolute_path};
 use std::path::{Path, PathBuf};
 
 pub(super) enum SidebarAction {

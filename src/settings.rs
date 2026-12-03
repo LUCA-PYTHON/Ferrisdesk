@@ -38,7 +38,7 @@ impl ThemeChoice {
 
 pub fn theme_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".rust_shell_theme"))
+    Some(PathBuf::from(home).join(".ferrisdesk_theme"))
 }
 
 pub fn read_theme(path: &Path) -> Option<ThemeChoice> {

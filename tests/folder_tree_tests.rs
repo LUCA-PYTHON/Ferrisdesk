@@ -1,4 +1,4 @@
-use rust_shell::folder_tree::{
+use ferrisdesk::folder_tree::{
     FolderTree, clean_absolute_path, create_file, create_folder, delete_entry, read_folder_sorted,
     rename_entry,
 };

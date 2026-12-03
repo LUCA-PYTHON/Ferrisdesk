@@ -62,7 +62,7 @@ pub fn show_variables(args: &[&str], state: &ShellVariables, out: &mut impl Writ
 
 pub fn help(out: &mut impl Write) -> Res {
     let text = "\
-Info Menu for the rust-shell.
+Info Menu for Ferrisdesk.
 Befehle:
   -> echo <text>
   -> pwd

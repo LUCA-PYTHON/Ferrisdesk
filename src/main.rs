@@ -11,13 +11,13 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([900.0, 550.0])
-            .with_title("Rust Shell")
-            .with_app_id("rust-shell")
+            .with_title("Ferrisdesk")
+            .with_app_id("ferrisdesk")
             .with_icon(icon),
         ..Default::default()
     };
     eframe::run_native(
-        "Rust Shell",
+        "Ferrisdesk",
         options,
         Box::new(|cc| Ok(Box::new(window::MainWindow::new(cc)))),
     )

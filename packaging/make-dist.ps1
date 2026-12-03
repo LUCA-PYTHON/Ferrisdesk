@@ -9,7 +9,7 @@ Set-Location (Join-Path $PSScriptRoot "..")
 $match = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"(.+)"' | Select-Object -First 1
 if (-not $match) { throw "Keine Version in Cargo.toml gefunden" }
 $version = $match.Matches[0].Groups[1].Value
-$name = "rust-shell-$version-windows"
+$name = "ferrisdesk-$version-windows"
 $out = "dist\windows"
 Write-Host "Baue $name nach $out\" -ForegroundColor Cyan
  
@@ -21,7 +21,7 @@ Write-Host "cargo packager --release --formats nsis,wix --out-dir $out" -Foregro
 cargo packager --release --formats nsis,wix --out-dir $out
 if ($LASTEXITCODE -ne 0) { throw "cargo packager ist fehlgeschlagen" }
  
-$exe = "target\release\rust-shell.exe"
+$exe = "target\release\ferrisdesk.exe"
 if (-not (Test-Path $exe)) { throw "$exe nicht gefunden" }
  
 $folder = Join-Path $out $name

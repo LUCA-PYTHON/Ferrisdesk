@@ -1,6 +1,6 @@
 use super::*;
 use eframe::egui::{self};
-use rust_shell::folder_tree::{self};
+use ferrisdesk::folder_tree::{self};
 use std::path::PathBuf;
 
 pub(super) enum SidebarPopup {

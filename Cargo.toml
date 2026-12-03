@@ -1,14 +1,11 @@
 [package]
-name = "rust-shell"
-version = "0.1.1"
+name = "ferrisdesk"
+version = "0.1.2"
 edition = "2024"
 license = "Apache-2.0"
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"
-
-[target.x86_64-pc-windows-msvc]
-rustflags = ["-C", "target-feature=+crt-static"]
 
 [profile.release]
 lto = "thin"
@@ -26,12 +23,12 @@ eframe = { version = "0.37.0", default-features = false, features = [
 ] }
 
 [package.metadata.packager]
-product-name = "Rust Shell"
-identifier = "de.luca.rustshell"
+product-name = "Ferrisdesk"
+identifier = "de.luca.ferrisdesk"
 description = "Eigene Shell in Rust mit eigenem Fenster"
 category = "Utility"
 authors = ["LUCA-PYTHON"]
 icons = ["assets/icon.png", "assets/icon.ico"]
 out-dir = "dist"
-binaries = [{ path = "rust-shell", main = true }]
-before-packaging-command = "cargo build --release --bin rust-shell"
+binaries = [{ path = "ferrisdesk", main = true }]
+before-packaging-command = "cargo build --release --bin ferrisdesk"

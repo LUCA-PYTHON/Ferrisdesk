@@ -1,4 +1,4 @@
-use rust_shell::command_reader::split_into_words;
+use ferrisdesk::command_reader::split_into_words;
 
 #[test]
 fn splits_on_whitespace() {

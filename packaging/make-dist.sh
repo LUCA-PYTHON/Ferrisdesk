@@ -27,7 +27,7 @@ if [ -z "$version" ]; then
     echo "Keine Version in Cargo.toml gefunden" >&2
     exit 1
 fi
-name="rust-shell-$version-$os"
+name="ferrisdesk-$version-$os"
 out="dist/$os"
 echo "Baue $name nach $out/"
  
@@ -36,7 +36,7 @@ rm -rf "$out"
 echo "cargo packager --release --formats $formats --out-dir $out"
 cargo packager --release --formats "$formats" --out-dir "$out"
  
-bin="target/release/rust-shell"
+bin="target/release/ferrisdesk"
 if [ ! -f "$bin" ]; then
     echo "$bin nicht gefunden" >&2
     exit 1

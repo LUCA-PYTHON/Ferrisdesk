@@ -2,7 +2,7 @@ use std::io::Write;
 
 pub fn history_path() -> Option<std::path::PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(std::path::PathBuf::from(home).join(".rust_shell_history"))
+    Some(std::path::PathBuf::from(home).join(".ferrisdesk_history"))
 }
 
 pub fn save_line(line: &str) {

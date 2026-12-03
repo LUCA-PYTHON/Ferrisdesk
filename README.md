@@ -1,4 +1,4 @@
-# Rust Shell
+# Ferrisdesk
 
 Ein Terminal, das mit **Rust** entwickelt wird. Das Projekt orientiert sich teilweise an meiner [C-Shell](https://github.com/LUCA-PYTHON/C-Shell).
 
@@ -19,11 +19,11 @@ Die fertigen Dateien gibt es auf der [Release-Seite](../../releases). Es muss we
 
 | System | Datei | Hinweis |
 |---|---|---|
-| Windows | `rust-shell_<version>_x64-setup.exe` | Installer, empfohlen |
-| Windows | `rust-shell-<version>-windows.zip` | ohne Installation |
-| Linux | `rust-shell_<version>_amd64.deb` | Debian, Ubuntu, Mint |
-| Linux | `rust-shell_<version>_x86_64.AppImage` | ohne Installation |
-| Linux | `rust-shell-<version>-linux.tar.gz` | nur das Programm |
+| Windows | `ferrisdesk_<version>_x64-setup.exe` | Installer, empfohlen |
+| Windows | `ferrisdesk-<version>-windows.zip` | ohne Installation |
+| Linux | `ferrisdesk_<version>_amd64.deb` | Debian, Ubuntu, Mint |
+| Linux | `ferrisdesk_<version>_x86_64.AppImage` | ohne Installation |
+| Linux | `ferrisdesk-<version>-linux.tar.gz` | nur das Programm |
 
 Windows kann beim ersten Start warnen („Der Computer wurde durch Windows geschützt“), weil die Datei nicht signiert ist: *Weitere Informationen* → *Trotzdem ausführen*. Ist **Smart App Control** aktiv, kann Windows nicht signierte Programme ganz blockieren.
 
@@ -119,7 +119,7 @@ Nach dem Schließen des Editors mit `STRG + X` bleibt der Ordnerbaum stehen.
 │   ├── make-dist.ps1
 │   ├── make-dist.sh
 │   ├── install-linux.sh
-│   └── rust-shell.desktop
+│   └── ferrisdesk.desktop
 ├── src/
 │   ├── main.rs
 │   ├── lib.rs
