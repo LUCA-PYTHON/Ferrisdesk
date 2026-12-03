@@ -1,0 +1,26 @@
+name: Feature request
+description: Idea for a command, a shortcut or a feature
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Shell, Editor, File manager, Build/Release]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What should it do?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Exact behavior (keys, output, edge cases)
+  - type: textarea
+    id: tasks
+    attributes:
+      label: Tasks
+      value: "- [ ] Implementation\n- [ ] Tests\n- [ ] README"
