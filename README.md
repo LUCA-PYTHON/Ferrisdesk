@@ -15,11 +15,15 @@ Die Oberfläche läuft mit [eframe/egui](https://github.com/emilk/egui). Es gibt
 
 ## Download
 
-Unter Windows reicht die fertige `rust-shell.exe`. Es muss weder Rust noch etwas anderes installiert sein.
+Die fertigen Dateien gibt es auf der [Release-Seite](../../releases). Es muss weder Rust noch etwas anderes installiert sein.
 
-1. ZIP-Datei von der [Release-Seite](../../releases) laden und entpacken.
-2. `rust-shell.exe` per Doppelklick starten.
-3. Optional: Rechtsklick auf die Datei → *Senden an* → *Desktop (Verknüpfung erstellen)*. Bei der Verknüpfung unter *Eigenschaften* bei **Ausführen in** den eigenen Benutzerordner eintragen, sonst startet die App im Windows-Systemordner.
+| System | Datei | Hinweis |
+|---|---|---|
+| Windows | `rust-shell_<version>_x64-setup.exe` | Installer, empfohlen |
+| Windows | `rust-shell-<version>-windows.zip` | ohne Installation |
+| Linux | `rust-shell_<version>_amd64.deb` | Debian, Ubuntu, Mint |
+| Linux | `rust-shell_<version>_x86_64.AppImage` | ohne Installation |
+| Linux | `rust-shell-<version>-linux.tar.gz` | nur das Programm |
 
 Windows kann beim ersten Start warnen („Der Computer wurde durch Windows geschützt“), weil die Datei nicht signiert ist: *Weitere Informationen* → *Trotzdem ausführen*. Ist **Smart App Control** aktiv, kann Windows nicht signierte Programme ganz blockieren.
 
@@ -107,36 +111,48 @@ Nach dem Schließen des Editors mit `STRG + X` bleibt der Ordnerbaum stehen.
 .
 ├── Cargo.toml
 ├── Cargo.lock
-├── build.rs                    Windows-Icon einbetten
+├── build.rs
 ├── README.md
 ├── LICENSE
-├── .cargo/config.toml          Windows: statische Laufzeit
-├── assets/                     Icons
-├── packaging/                  Installer für Linux, Desktop-Eintrag
+├── assets/
+├── packaging/
+│   ├── make-dist.ps1
+│   ├── make-dist.sh
+│   ├── install-linux.sh
+│   └── rust-shell.desktop
 ├── src/
-│   ├── main.rs                 Fenster (eframe/egui)
-│   ├── lib.rs                  execute(): Zeile ausführen
-│   ├── parser.rs               Zeile zerlegen, Befehl erkennen
-│   ├── state.rs                ShellState, $VAR-Ersetzung
-│   ├── builtins.rs             echo, pwd, cd, export, env, help
-│   ├── history.rs              Befehlsverlauf in Datei
-│   ├── names.rs                Prüfung von Dateinamen
-│   ├── explorer.rs             Ordnerbaum (Logik, ohne Oberfläche)
-│   └── file_managment/
-│       ├── mod.rs              Editor, Dialoge, Tastenliste
-│       └── command.rs          Tastenbehandlung, Bearbeiten, Suche, Undo, Auswahl
+│   ├── main.rs
+│   ├── lib.rs
+│   ├── settings.rs
+│   ├── file_names.rs
+│   ├── folder_tree.rs
+│   ├── shell/
+│   │   ├── mod.rs
+│   │   ├── command_reader.rs
+│   │   ├── commands.rs
+│   │   ├── variables.rs
+│   │   └── command_history.rs
+│   ├── editor/
+│   └── window/
 └── tests/
-    ├── builtins_tests.rs
-    ├── parser_tests.rs
-    └── explorer_tests.rs
+    ├── command_reader_tests.rs
+    ├── commands_tests.rs
+    ├── run_line_tests.rs
+    ├── settings_tests.rs
+    ├── folder_tree_tests.rs
+    └── editor_tests.rs
 ```
 
 ## Tests
 
 | Testdatei | Beschreibung |
 |---|---|
-| `parser_tests` | Testet den Parser unter anderem mit `ls -l`. |
-| `builtins_tests` | Testet alle Builtins: `echo`, `pwd`, `cd`, `export`, `env` und `is_empty`. |
+| `command_reader_tests` | Zerlegen der Eingabe und Erkennen der Befehle |
+| `commands_tests` | Die Builtins: `echo`, `pwd`, `cd`, `export`, `env` |
+| `run_line_tests` | Ganze Zeilen ausführen (`fm` und `theme` geben den richtigen nächsten Schritt zurück) |
+| `settings_tests` | Theme lesen, schreiben und durchwechseln |
+| `folder_tree_tests` | Ordnerbaum: Sortieren, Auf- und Zuklappen, Anlegen, Umbenennen, Löschen |
+| `editor_tests` | Editor: Bearbeiten, Speichern, Suche, Undo, Datei-Prüfungen |
 
 ## License
 Dieses Projekt steht unter der [Apache License 2.0](LICENSE).
