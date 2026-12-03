@@ -11,7 +11,7 @@ jobs:
   check-version:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Tag muss zu Cargo.toml passen
         run: |
           version=$(grep -m1 -E '^version' Cargo.toml | cut -d '"' -f2)
@@ -33,7 +33,7 @@ jobs:
             dist: dist/linux/*
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - name: Linux-Pakete für AppImage
