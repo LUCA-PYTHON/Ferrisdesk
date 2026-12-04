@@ -11,10 +11,10 @@ pub enum Pose {
     Error = 5,
 }
 
-const FRAMES: [usize; 6] = [4, 3, 4, 3, 3, 2];
-const COLUMNS: f32 = 4.0;
+const FRAMES: [usize; 6] = [8; 6];
+const COLUMNS: f32 = 8.0;
 const ROWS: f32 = 6.0;
-const FPS: f64 = 7.0;
+const FPS: f64 = 12.0;
 const SIZE: f32 = 90.0;
 
 pub struct Funki {
@@ -53,7 +53,7 @@ impl Funki {
         let frames = FRAMES[self.pose as usize];
         let one_show = !matches!(self.pose, Pose::Idle | Pose::Think);
 
-        if one_show && now - self.since > 2.0 * frames as f64 / FPS {
+        if one_show && now - self.since >= frames as f64 / FPS {
             self.set(Pose::Idle, now);
         }
         if self.pose == Pose::Idle && now - self.since > 4.0 {
@@ -70,7 +70,7 @@ impl Funki {
             return;
         }
         const DISTANCE: f32 = 4.0;
-        let right = SIZE * 0.14;
+        let right = SIZE * 0.19;
         let down = SIZE * 0.17;
         let area = egui::Area::new(egui::Id::unique("funki"))
             .anchor(egui::Align2::RIGHT_BOTTOM, [right - DISTANCE, down - DISTANCE])
