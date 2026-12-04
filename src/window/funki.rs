@@ -62,7 +62,10 @@ impl Funki {
     }
 
     pub fn dodged(&self, area: egui::Rect) -> bool {
-        self.visible && self.rect.is_some_and(|r| r.shrink(SIZE * 0.15).intersects(area))
+        self.visible
+            && self
+                .rect
+                .is_some_and(|r| r.shrink(SIZE * 0.15).intersects(area))
     }
 
     pub fn show_in_corner(&mut self, ctx: &egui::Context) {
@@ -73,7 +76,10 @@ impl Funki {
         let right = SIZE * 0.19;
         let down = SIZE * 0.17;
         let area = egui::Area::new(egui::Id::unique("funki"))
-            .anchor(egui::Align2::RIGHT_BOTTOM, [right - DISTANCE, down - DISTANCE])
+            .anchor(
+                egui::Align2::RIGHT_BOTTOM,
+                [right - DISTANCE, down - DISTANCE],
+            )
             .constrain(false)
             .order(egui::Order::Foreground)
             .show(ctx, |ui| self.draw(ui));
@@ -91,7 +97,9 @@ impl Funki {
             egui::pos2(frame as f32 / COLUMNS, row as f32 / ROWS),
             egui::vec2(1.0 / COLUMNS, 1.0 / ROWS),
         );
-        let fade = ui.ctx().animate_bool_with_time(egui::Id::unique("funki_fade"), self.dodge, 0.25);
+        let fade =
+            ui.ctx()
+                .animate_bool_with_time(egui::Id::unique("funki_fade"), self.dodge, 0.25);
         let alpha = 1.0 - 0.8 * fade;
 
         let response = ui.add(

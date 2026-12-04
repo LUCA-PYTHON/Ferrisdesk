@@ -28,7 +28,7 @@ pub fn cd(args: &[&str]) -> Result<(), String> {
                 .or_else(|_| env::var("USERPROFILE"))
                 .map_err(|_| "cd: HOME Path not set".to_string())?;
             env::set_current_dir(home).map_err(|e| format!("cd: {}", e))
-        },
+        }
     }
 }
 
@@ -71,6 +71,7 @@ Befehle:
   -> env <NAME>
   -> fm [path]
   -> theme [dark|light|system]
+  -> funki [on|off]
   -> help
 ";
     write!(out, "{}", text).map_err(io_err)

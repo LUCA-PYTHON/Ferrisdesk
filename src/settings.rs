@@ -79,7 +79,9 @@ pub fn write_funki(path: &Path, visible: bool) -> io::Result<()> {
 }
 
 pub fn load_funki() -> bool {
-    funki_path().and_then(|path| read_funki(&path)).unwrap_or(true)
+    funki_path()
+        .and_then(|path| read_funki(&path))
+        .unwrap_or(true)
 }
 
 pub fn save_funki(visible: bool) {

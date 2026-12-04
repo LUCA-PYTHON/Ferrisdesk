@@ -6,16 +6,16 @@ use ferrisdesk::variables::ShellVariables;
 
 mod colors;
 mod editor_view;
+mod funki;
 mod key_translation;
 mod popups;
 mod sidebar;
 mod terminal_view;
-mod funki;
 
 use colors::{colors_for, egui_theme_for};
+use funki::{Funki, Pose};
 use key_translation::translate_egui_event;
 use popups::SidebarPopup;
-use funki::{Funki, Pose};
 
 pub struct MainWindow {
     state: ShellVariables,

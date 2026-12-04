@@ -42,8 +42,9 @@ impl MainWindow {
                 self.output.push_str("funki: off\n");
             }
             None => {
-                let state = if self.funki.visible{ "on" } else { "off" };
-                self.output.push_str(&format!("funki: {} (use: funki on|off)\n", state));
+                let state = if self.funki.visible { "on" } else { "off" };
+                self.output
+                    .push_str(&format!("funki: {} (use: funki on|off)\n", state));
             }
             Some(_) => self.output.push_str("funki: use on or off\n"),
         }
@@ -68,11 +69,12 @@ impl MainWindow {
                         );
 
                         let output = egui::TextEdit::singleline(&mut self.input)
-                                .font(egui::TextStyle::Monospace)
-                                .frame(egui::Frame::NONE)
-                                .desired_width(f32::INFINITY)
-                                .show(ui);
-                        let text = egui::Rect::from_min_size(output.galley_pos, output.galley.size());
+                            .font(egui::TextStyle::Monospace)
+                            .frame(egui::Frame::NONE)
+                            .desired_width(f32::INFINITY)
+                            .show(ui);
+                        let text =
+                            egui::Rect::from_min_size(output.galley_pos, output.galley.size());
                         self.funki.dodge = self.funki.dodged(text);
                         let response = output.response.response;
 

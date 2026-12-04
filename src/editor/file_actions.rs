@@ -3,7 +3,7 @@ use crate::file_names::check_file_name;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
- 
+
 fn read_text_file(file_path: &str) -> Result<String, String> {
     let size = fs::metadata(file_path)
         .map_err(|e| format!("fm: {} : {}", file_path, e))?
@@ -16,15 +16,15 @@ fn read_text_file(file_path: &str) -> Result<String, String> {
             MAX_FILE_SIZE / 1024 / 1024
         ));
     }
- 
+
     let bytes = fs::read(file_path).map_err(|e| format!("fm: {} : {}", file_path, e))?;
     if bytes.contains(&0) {
         return Err(format!("fm: {} : binary file, cannot open", file_path));
     }
- 
+
     String::from_utf8(bytes).map_err(|_| format!("fm: {} : not a UTF-8 text file", file_path))
 }
- 
+
 fn temp_path(path: &Path) -> PathBuf {
     let name = path
         .file_name()
@@ -32,7 +32,7 @@ fn temp_path(path: &Path) -> PathBuf {
         .unwrap_or_default();
     path.with_file_name(format!(".{}.tmp", name))
 }
- 
+
 fn write_and_replace(temp: &Path, path: &Path, text: &str) -> io::Result<()> {
     let mut file = fs::File::create(temp)?;
     file.write_all(text.as_bytes())?;
@@ -42,7 +42,7 @@ fn write_and_replace(temp: &Path, path: &Path, text: &str) -> io::Result<()> {
     }
     fs::rename(temp, path)
 }
- 
+
 fn write_safely(path: &Path, text: &str) -> io::Result<()> {
     let temp = temp_path(path);
     let result = write_and_replace(&temp, path, text);
@@ -51,7 +51,7 @@ fn write_safely(path: &Path, text: &str) -> io::Result<()> {
     }
     result
 }
- 
+
 impl Editor {
     pub fn open(file_path: &str) -> Result<Editor, String> {
         let is_new_file = !Path::new(file_path).exists();
@@ -60,7 +60,7 @@ impl Editor {
         } else {
             read_text_file(file_path)?
         };
- 
+
         let line_ending = if file_content.contains("\r\n") {
             "\r\n"
         } else {
@@ -68,7 +68,7 @@ impl Editor {
         };
         let ends_with_newline = is_new_file || file_content.ends_with('\n');
         let had_tabs = file_content.contains('\t');
- 
+
         let mut lines: Vec<Vec<char>> = file_content
             .lines()
             .map(|line| line.replace('\t', "    ").chars().collect())
@@ -76,7 +76,7 @@ impl Editor {
         if lines.is_empty() {
             lines.push(Vec::new());
         }
- 
+
         let mut editor = Editor {
             file_path: file_path.to_string(),
             lines,
@@ -99,7 +99,7 @@ impl Editor {
             undo_stack: Vec::new(),
             typing: false,
         };
- 
+
         if is_new_file {
             editor.set_info("New file created (not saved yet)");
         } else if had_tabs {
@@ -107,7 +107,7 @@ impl Editor {
         }
         Ok(editor)
     }
- 
+
     pub(super) fn confirm_delete(&mut self, submited: bool) -> bool {
         match self.dialog {
             EditorDialog::ConfirmClose if submited => true,
@@ -122,11 +122,11 @@ impl Editor {
                     false
                 }
             },
- 
+
             _ => false,
         }
     }
- 
+
     pub fn close(&mut self) -> bool {
         if self.modified {
             self.dialog = EditorDialog::ConfirmClose;
@@ -136,7 +136,7 @@ impl Editor {
             true
         }
     }
- 
+
     pub(super) fn save(&mut self) -> bool {
         let line_strings: Vec<String> = self
             .lines
@@ -147,7 +147,7 @@ impl Editor {
         if self.ends_with_newline {
             file_text.push_str(self.line_ending);
         }
- 
+
         match write_safely(Path::new(&self.file_path), &file_text) {
             Ok(()) => {
                 self.modified = false;
@@ -160,11 +160,11 @@ impl Editor {
             }
         }
     }
- 
+
     pub(super) fn save_as(&mut self) {
         let target = self.input.trim().to_string();
         let path = Path::new(&target);
- 
+
         let name = path.file_name().and_then(|new| new.to_str()).unwrap_or("");
         if let Err(msg) = check_file_name(name) {
             self.set_error(format!("Error: {}", msg));
@@ -181,7 +181,7 @@ impl Editor {
             self.set_error("Error: file already exists");
             return;
         }
- 
+
         let old = std::mem::replace(&mut self.file_path, target);
         if self.save() {
             self.dialog = EditorDialog::Nothing;
@@ -189,7 +189,7 @@ impl Editor {
             self.file_path = old;
         }
     }
- 
+
     pub(super) fn delete_file(&mut self) {
         if Path::new(&self.file_path).exists() {
             self.dialog = EditorDialog::ConfirmDelete;
@@ -198,25 +198,25 @@ impl Editor {
             self.set_error("Error: file not saved, nothing to delete");
         }
     }
- 
+
     pub(super) fn start_rename(&mut self) {
         self.input = Path::new(&self.file_path)
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or("")
             .to_string();
- 
+
         self.dialog = EditorDialog::Rename;
         self.set_info(format!("Rename: {}", self.input));
     }
- 
+
     pub(super) fn rename_file(&mut self) {
         let new_name = self.input.trim().to_string();
         if let Err(msg) = check_file_name(&new_name) {
             self.set_error(format!("Error: {}", msg));
             return;
         }
- 
+
         let old_path = Path::new(&self.file_path);
         let new_path = old_path.with_file_name(&new_name);
         if new_path == old_path {
@@ -224,26 +224,26 @@ impl Editor {
             self.set_info("Filename unchanged");
             return;
         }
- 
+
         let old_name = old_path
             .file_name()
             .and_then(|name| name.to_str())
             .unwrap_or("");
         let case_only =
             cfg!(windows) && old_name.eq_ignore_ascii_case(&new_name) && old_name != new_name;
- 
+
         if new_path.exists() && !case_only {
             self.set_error("Error: file already exists");
             return;
         }
- 
+
         if !old_path.exists() {
             self.file_path = new_path.to_string_lossy().into_owned();
             self.dialog = EditorDialog::Nothing;
             self.set_info("Filename changed (file not saved yet)");
             return;
         }
- 
+
         match fs::rename(old_path, &new_path) {
             Ok(()) => {
                 self.file_path = new_path.to_string_lossy().into_owned();
@@ -255,7 +255,7 @@ impl Editor {
             }
         }
     }
- 
+
     pub(super) fn show_file_info(&mut self) {
         let chars: usize = self.lines.iter().map(|line| line.len()).sum();
         let size = match fs::metadata(&self.file_path) {
@@ -277,4 +277,3 @@ impl Editor {
         ));
     }
 }
- 
