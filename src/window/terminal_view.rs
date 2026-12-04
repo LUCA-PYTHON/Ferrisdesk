@@ -12,11 +12,40 @@ impl MainWindow {
         let flow = run_line(&line, &mut self.state, &mut buf);
         self.output.push_str(&String::from_utf8_lossy(&buf));
 
+        let now = ctx.input(|i| i.time);
         match flow {
+            NextStep::Failed => self.funki.set(Pose::Error, now),
+            NextStep::Continue if !line.trim().is_empty() => self.funki.set(Pose::Happy, now),
+            _ => {}
+        }
+
+        match flow {
+            NextStep::Failed => {}
             NextStep::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             NextStep::FileManager(path) => self.show_file_manager(path),
             NextStep::Theme(name) => self.theme_command(name, ctx),
+            NextStep::Funki(arg) => self.funki_command(arg),
             NextStep::Continue => {}
+        }
+    }
+
+    fn funki_command(&mut self, arg: Option<String>) {
+        match arg.as_deref() {
+            Some("on") => {
+                self.funki.visible = true;
+                settings::save_funki(true);
+                self.output.push_str("funki: on\n");
+            }
+            Some("off") => {
+                self.funki.visible = false;
+                settings::save_funki(false);
+                self.output.push_str("funki: off\n");
+            }
+            None => {
+                let state = if self.funki.visible{ "on" } else { "off" };
+                self.output.push_str(&format!("funki: {} (use: funki on|off)\n", state));
+            }
+            Some(_) => self.output.push_str("funki: use on or off\n"),
         }
     }
 
@@ -38,12 +67,14 @@ impl MainWindow {
                                 .color(colors_for(ui.visuals().dark_mode).prompt),
                         );
 
-                        let response = ui.add(
-                            egui::TextEdit::singleline(&mut self.input)
+                        let output = egui::TextEdit::singleline(&mut self.input)
                                 .font(egui::TextStyle::Monospace)
                                 .frame(egui::Frame::NONE)
-                                .desired_width(f32::INFINITY),
-                        );
+                                .desired_width(f32::INFINITY)
+                                .show(ui);
+                        let text = egui::Rect::from_min_size(output.galley_pos, output.galley.size());
+                        self.funki.dodge = self.funki.dodged(text);
+                        let response = output.response.response;
 
                         if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                             self.run_typed_line(&prompt, &ctx);

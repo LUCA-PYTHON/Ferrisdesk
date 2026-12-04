@@ -60,3 +60,30 @@ pub fn save_theme(choice: ThemeChoice) {
         let _ = write_theme(&path, choice);
     }
 }
+
+pub fn funki_path() -> Option<PathBuf> {
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
+    Some(PathBuf::from(home).join(".ferrisdesk_funki"))
+}
+
+pub fn read_funki(path: &Path) -> Option<bool> {
+    match fs::read_to_string(path).ok()?.trim() {
+        "on" => Some(true),
+        "off" => Some(false),
+        _ => None,
+    }
+}
+
+pub fn write_funki(path: &Path, visible: bool) -> io::Result<()> {
+    fs::write(path, if visible { "on" } else { "off" })
+}
+
+pub fn load_funki() -> bool {
+    funki_path().and_then(|path| read_funki(&path)).unwrap_or(true)
+}
+
+pub fn save_funki(visible: bool) {
+    if let Some(path) = funki_path() {
+        let _ = write_funki(&path, visible);
+    }
+}

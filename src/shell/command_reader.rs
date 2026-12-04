@@ -10,6 +10,7 @@ pub enum Command<'a> {
     Fm(&'a [&'a str]),
     Theme(&'a [&'a str]),
     Help,
+    Funki(&'a [&'a str]),
     Other(&'a str, &'a [&'a str]),
 }
 
@@ -49,6 +50,10 @@ pub fn recognize_command<'a>(parts: &'a [&'a str]) -> Command<'a> {
 
     if parts[0] == "theme" {
         return Command::Theme(&parts[1..]);
+    }
+
+    if parts[0] == "funki" {
+        return Command::Funki(&parts[1..]);
     }
 
     if parts[0] == "help" || parts[0] == "h" {

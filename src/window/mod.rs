@@ -10,10 +10,12 @@ mod key_translation;
 mod popups;
 mod sidebar;
 mod terminal_view;
+mod funki;
 
 use colors::{colors_for, egui_theme_for};
 use key_translation::translate_egui_event;
 use popups::SidebarPopup;
+use funki::{Funki, Pose};
 
 pub struct MainWindow {
     state: ShellVariables,
@@ -29,6 +31,7 @@ pub struct MainWindow {
     dialog_error: Option<String>,
     notice: Option<String>,
     quit_after_close: bool,
+    funki: Funki,
 }
 
 fn build_prompt() -> String {
@@ -42,6 +45,8 @@ impl MainWindow {
     pub fn new(cc: &eframe::CreationContext<'_>) -> MainWindow {
         let theme = settings::load_theme();
         cc.egui_ctx.set_theme(egui_theme_for(theme));
+        let mut funki = Funki::new(&cc.egui_ctx);
+        funki.visible = settings::load_funki();
         MainWindow {
             state: ShellVariables::new(),
             input: String::new(),
@@ -56,6 +61,7 @@ impl MainWindow {
             dialog_error: None,
             notice: None,
             quit_after_close: false,
+            funki,
         }
     }
 }
@@ -84,6 +90,7 @@ impl eframe::App for MainWindow {
             self.draw_editor(ui);
         } else {
             self.draw_terminal(ui);
+            self.funki.show_in_corner(ui.ctx());
         }
     }
 }
