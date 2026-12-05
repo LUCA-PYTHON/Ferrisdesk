@@ -14,7 +14,7 @@ fn temp_file(name: &str, content: Option<&str>) -> PathBuf {
     path
 }
 
-fn open(path: &PathBuf) -> Editor {
+fn open(path: &Path) -> Editor {
     Editor::open(path.to_str().unwrap()).unwrap()
 }
 
