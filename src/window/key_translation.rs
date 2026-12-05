@@ -34,7 +34,13 @@ pub(super) fn translate_egui_event(event: &egui::Event) -> Vec<(KeyCode, KeyModi
                 _ => None,
             };
             if let Some(code) = special {
-                return vec![(code, KeyModifiers::NONE)];
+                let mods = if modifiers.shift {
+                    KeyModifiers::SHIFT
+                } else {
+                    KeyModifiers::NONE
+                };
+
+                return vec![(code, mods)];
             }
 
             if modifiers.ctrl && !modifiers.alt {

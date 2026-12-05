@@ -47,7 +47,21 @@ impl Editor {
             self.typing = false;
         }
 
-        let keep_selection = ctrl && matches!(code, KeyCode::Char('a') | KeyCode::Char('c'));
+        let movment = matches!(
+            code,
+            KeyCode::Left
+                | KeyCode::Right
+                | KeyCode::Up
+                | KeyCode::Down
+                | KeyCode::Home
+                | KeyCode::End
+                | KeyCode::PageUp
+                | KeyCode::PageDown
+        );
+        let extend_selection = shift && movment;
+        let keep_selection =
+            extend_selection || (ctrl && matches!(code, KeyCode::Char('a') | KeyCode::Char('c')));
+
         if self.selection_range().is_some() && !keep_selection {
             if matches!(code, KeyCode::Backspace | KeyCode::Delete) {
                 self.push_undo();
@@ -62,6 +76,10 @@ impl Editor {
         }
         if !keep_selection {
             self.selection_anchor = None;
+        }
+
+        if extend_selection && self.selection_anchor.is_none() {
+            self.selection_anchor = Some((self.cursor_row, self.cursor_col));
         }
 
         match code {
