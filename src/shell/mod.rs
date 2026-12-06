@@ -13,7 +13,7 @@ pub enum NextStep {
     FileManager(Option<String>),
     Theme(Option<String>),
     Failed,
-    Funki(Option<String>),
+    Firebu(Option<String>),
 }
 
 pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) -> NextStep {
@@ -34,7 +34,7 @@ pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) ->
         }
         Command::Theme(args) => return NextStep::Theme(args.first().map(|name| name.to_string())),
         Command::Help => commands::help(out),
-        Command::Funki(args) => return NextStep::Funki(args.first().map(|arg| arg.to_string())),
+        Command::Firebu(args) => return NextStep::Firebu(args.first().map(|arg| arg.to_string())),
         Command::Other(name, args) => {
             writeln!(out, "Command: {:?}\nArgs: {:?}", name, args).map_err(|e| e.to_string())
         }

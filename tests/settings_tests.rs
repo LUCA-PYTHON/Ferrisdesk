@@ -1,4 +1,4 @@
-use ::ferrisdesk::settings::{ThemeChoice, read_theme, write_theme};
+use ::ferrisdesk::settings::{ThemeChoice, read_firebu, read_theme, write_firebu, write_theme};
 
 #[test]
 fn next_cycles_through_all_choices() {
@@ -23,5 +23,17 @@ fn write_and_read() {
     assert_eq!(read_theme(&path), Some(ThemeChoice::Light));
     std::fs::write(&path, "broken").unwrap();
     assert_eq!(read_theme(&path), None);
+    std::fs::remove_file(&path).ok();
+}
+
+#[test]
+fn firebu_on_off_write_and_read() {
+    let path = std::env::temp_dir().join(format!("rs_firebu_{}.txt", std::process::id()));
+    write_firebu(&path, false).unwrap();
+    assert_eq!(read_firebu(&path), Some(false));
+    write_firebu(&path, true).unwrap();
+    assert_eq!(read_firebu(&path), Some(true));
+    std::fs::write(&path, "vielleicht").unwrap();
+    assert_eq!(read_firebu(&path), None);
     std::fs::remove_file(&path).ok();
 }

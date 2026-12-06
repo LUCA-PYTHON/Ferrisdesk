@@ -53,6 +53,8 @@ impl MainWindow {
                 deleted = true;
                 self.output
                     .push_str(&format!("fm: {} deleted\n", editor.file_path));
+                let now = ui.input(|i| i.time);
+                self.firebu.logic.react(Event::Deleted, now);
             }
             if deleted {
                 if let Some(folder_tree) = self.folder_tree.as_mut() {

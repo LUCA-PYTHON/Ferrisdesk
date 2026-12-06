@@ -14,8 +14,10 @@ impl MainWindow {
 
         let now = ctx.input(|i| i.time);
         match flow {
-            NextStep::Failed => self.funki.set(Pose::Error, now),
-            NextStep::Continue if !line.trim().is_empty() => self.funki.set(Pose::Happy, now),
+            NextStep::Failed => self.firebu.logic.react(Event::CommandFailed, now),
+            NextStep::Continue if !line.trim().is_empty() => {
+                self.firebu.logic.react(Event::CommandOk, now)
+            }
             _ => {}
         }
 
@@ -24,29 +26,48 @@ impl MainWindow {
             NextStep::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             NextStep::FileManager(path) => self.show_file_manager(path),
             NextStep::Theme(name) => self.theme_command(name, ctx),
-            NextStep::Funki(arg) => self.funki_command(arg),
+            NextStep::Firebu(arg) => self.firebu_command(arg, now),
             NextStep::Continue => {}
         }
     }
 
-    fn funki_command(&mut self, arg: Option<String>) {
+    fn firebu_command(&mut self, arg: Option<String>, now: f64) {
+        let leaving = self.firebu.logic.pose() == Pose::Bye;
         match arg.as_deref() {
+            Some("on") if self.firebu.visible && !leaving => {
+                self.output.push_str("firebu: I'm already here :)\n");
+            }
             Some("on") => {
-                self.funki.visible = true;
-                settings::save_funki(true);
-                self.output.push_str("funki: on\n");
+                self.firebu.visible = true;
+                settings::save_firebu(true);
+                self.firebu.logic.react(Event::TurnedOn, now);
+                self.output.push_str("firebu: I'm back!\n");
+            }
+            Some("off") if !self.firebu.visible => {
+                self.output.push_str("firebu: I'm already hiding\n");
+            }
+            Some("off") if leaving => {
+                self.output.push_str("firebu: I'm going, I'm going...\n");
             }
             Some("off") => {
-                self.funki.visible = false;
-                settings::save_funki(false);
-                self.output.push_str("funki: off\n");
+                if self.firebu_on_screen() {
+                    self.firebu.logic.react(Event::TurnedOff, now);
+                } else {
+                    self.firebu.visible = false;
+                }
+                settings::save_firebu(false);
+                self.output.push_str("firebu: Byeee!\n");
             }
             None => {
-                let state = if self.funki.visible { "on" } else { "off" };
-                self.output
-                    .push_str(&format!("funki: {} (use: funki on|off)\n", state));
+                let state = if self.firebu.visible { "visible" } else { "hiding" };
+                self.output.push_str(&format!(
+                    "firebu: I'm {} right now (use: firebu on|off)\n",
+                    state
+                ));
             }
-            Some(_) => self.output.push_str("funki: use on or off\n"),
+            Some(_) => self
+                .output
+                .push_str("firebu: Hmm, I don't get that. Try 'on' or 'off'.\n"),
         }
     }
 
@@ -75,7 +96,7 @@ impl MainWindow {
                             .show(ui);
                         let text =
                             egui::Rect::from_min_size(output.galley_pos, output.galley.size());
-                        self.funki.dodge = self.funki.dodged(text);
+                        self.firebu.dodge = self.firebu.dodged(text);
                         let response = output.response.response;
 
                         if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {

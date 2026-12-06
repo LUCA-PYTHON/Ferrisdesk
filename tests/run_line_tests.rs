@@ -26,3 +26,9 @@ fn theme_without_argument_asks_for_the_current_theme() {
 fn theme_with_argument_passes_the_name() {
     assert!(matches!(run("theme light"), NextStep::Theme(Some(n)) if n == "light"));
 }
+
+#[test]
+fn firebu_passes_on_or_off() {
+    assert!(matches!(run("firebu"), NextStep::Firebu(None)));
+    assert!(matches!(run("firebu off"), NextStep::Firebu(Some(arg)) if arg == "off"));
+}

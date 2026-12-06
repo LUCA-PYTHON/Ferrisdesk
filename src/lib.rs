@@ -1,5 +1,6 @@
 pub mod editor;
 pub mod file_names;
+pub mod firebu;
 pub mod folder_tree;
 pub mod settings;
 pub mod shell;

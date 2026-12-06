@@ -65,6 +65,10 @@ impl MainWindow {
             match self.apply_popup(&dialog) {
                 Ok(()) => {
                     self.dialog_error = None;
+                    if matches!(dialog, SidebarPopup::Delete(_)) {
+                        let now = ctx.input(|i| i.time);
+                        self.firebu.logic.react(Event::Deleted, now);
+                    }
                     if let Some(folder_tree) = self.folder_tree.as_mut() {
                         folder_tree.refresh();
                     }

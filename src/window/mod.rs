@@ -6,14 +6,15 @@ use ferrisdesk::variables::ShellVariables;
 
 mod colors;
 mod editor_view;
-mod funki;
+mod firebu;
 mod key_translation;
 mod popups;
 mod sidebar;
 mod terminal_view;
 
 use colors::{colors_for, egui_theme_for};
-use funki::{Funki, Pose};
+use ferrisdesk::firebu::{Event, Pose};
+use firebu::FirebuView;
 use key_translation::translate_egui_event;
 use popups::SidebarPopup;
 
@@ -31,7 +32,7 @@ pub struct MainWindow {
     dialog_error: Option<String>,
     notice: Option<String>,
     quit_after_close: bool,
-    funki: Funki,
+    firebu: FirebuView,
 }
 
 fn build_prompt() -> String {
@@ -45,8 +46,8 @@ impl MainWindow {
     pub fn new(cc: &eframe::CreationContext<'_>) -> MainWindow {
         let theme = settings::load_theme();
         cc.egui_ctx.set_theme(egui_theme_for(theme));
-        let mut funki = Funki::new(&cc.egui_ctx);
-        funki.visible = settings::load_funki();
+        let mut firebu = FirebuView::new(&cc.egui_ctx);
+        firebu.visible = settings::load_firebu();
         MainWindow {
             state: ShellVariables::new(),
             input: String::new(),
@@ -61,13 +62,22 @@ impl MainWindow {
             dialog_error: None,
             notice: None,
             quit_after_close: false,
-            funki,
+            firebu,
         }
+    }
+
+    fn firebu_on_screen(&self) -> bool {
+        self.firebu.visible && self.fm.is_none()
     }
 }
 
 impl eframe::App for MainWindow {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let now = ui.input(|i| i.time);
+        if ui.input(|i| !i.events.is_empty()) {
+            self.firebu.logic.activity(now);
+        }
+
         if ui.input(|i| i.viewport().close_requested())
             && let Some(editor) = self.fm.as_mut()
             && editor.modified
@@ -77,6 +87,10 @@ impl eframe::App for MainWindow {
             self.explorer_dialog = None;
             editor.close();
             self.quit_after_close = true;
+        }
+        if self.firebu.logic.goodbye_done(now) {
+            self.firebu.visible = false;
+            self.firebu.logic.set(Pose::Idle, now);
         }
 
         if ui.input(|i| i.modifiers.ctrl && i.key_pressed(egui::Key::T)) {
@@ -90,7 +104,7 @@ impl eframe::App for MainWindow {
             self.draw_editor(ui);
         } else {
             self.draw_terminal(ui);
-            self.funki.show_in_corner(ui.ctx());
+            self.firebu.show_in_corner(ui.ctx());
         }
     }
 }

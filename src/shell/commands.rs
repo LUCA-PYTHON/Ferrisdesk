@@ -71,7 +71,7 @@ Befehle:
   -> env <NAME>
   -> fm [path]
   -> theme [dark|light|system]
-  -> funki [on|off]
+  -> firebu [on|off]
   -> help
 ";
     write!(out, "{}", text).map_err(io_err)

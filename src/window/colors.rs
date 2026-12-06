@@ -40,6 +40,8 @@ impl MainWindow {
         self.theme = choice;
         ctx.set_theme(egui_theme_for(choice));
         settings::save_theme(choice);
+        let now = ctx.input(|i| i.time);
+        self.firebu.logic.react(Event::ThemeChanged, now);
     }
 
     pub(super) fn theme_command(&mut self, name: Option<String>, ctx: &egui::Context) {
