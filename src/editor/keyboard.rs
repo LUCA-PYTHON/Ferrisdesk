@@ -47,7 +47,7 @@ impl Editor {
             self.typing = false;
         }
 
-        let movment = matches!(
+        let movement = matches!(
             code,
             KeyCode::Left
                 | KeyCode::Right
@@ -58,7 +58,7 @@ impl Editor {
                 | KeyCode::PageUp
                 | KeyCode::PageDown
         );
-        let extend_selection = shift && movment;
+        let extend_selection = shift && movement;
         let keep_selection =
             extend_selection || (ctrl && matches!(code, KeyCode::Char('a') | KeyCode::Char('c')));
 

@@ -33,6 +33,7 @@ pub struct MainWindow {
     notice: Option<String>,
     quit_after_close: bool,
     firebu: FirebuView,
+    wheel_rest: f32,
 }
 
 fn build_prompt() -> String {
@@ -63,6 +64,7 @@ impl MainWindow {
             notice: None,
             quit_after_close: false,
             firebu,
+            wheel_rest: 0.0,
         }
     }
 

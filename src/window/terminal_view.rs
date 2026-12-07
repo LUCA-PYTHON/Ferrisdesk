@@ -59,7 +59,11 @@ impl MainWindow {
                 self.output.push_str("firebu: Byeee!\n");
             }
             None => {
-                let state = if self.firebu.visible { "visible" } else { "hiding" };
+                let state = if self.firebu.visible {
+                    "visible"
+                } else {
+                    "hiding"
+                };
                 self.output.push_str(&format!(
                     "firebu: I'm {} right now (use: firebu on|off)\n",
                     state

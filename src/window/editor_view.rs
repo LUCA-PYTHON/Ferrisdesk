@@ -17,6 +17,7 @@ impl MainWindow {
         };
         let ctrl_held = ui.input(|i| i.modifiers.ctrl);
         let mut close = false;
+        let mut cursor_moved = false;
         if let Some(editor) = self.fm.as_mut() {
             'events: for event in &events {
                 if matches!(event, egui::Event::Cut) && !ctrl_held {
@@ -24,9 +25,11 @@ impl MainWindow {
                 }
                 if let egui::Event::Paste(text) = event {
                     editor.paste_text(text);
+                    cursor_moved = true;
                     continue;
                 }
                 for (code, modifiers) in translate_egui_event(event) {
+                    cursor_moved = true;
                     if editor.press_key(code, modifiers, self.fm_rows) {
                         close = true;
                         break 'events;
@@ -39,7 +42,9 @@ impl MainWindow {
             if let Some(text) = editor.pending_clipboard.take() {
                 ui.ctx().copy_text(text);
             }
-            editor.scroll_to_cursor(self.fm_rows, self.fm_cols);
+            if cursor_moved {
+                editor.scroll_to_cursor(self.fm_rows, self.fm_cols);
+            }
         }
 
         if close {
@@ -121,6 +126,7 @@ impl MainWindow {
         let mut rows = self.fm_rows;
         let mut cols = self.fm_cols;
         let mut mouse: Option<MouseAction> = None;
+        let mut wheel_rows: isize = 0;
         egui::CentralPanel::default().show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let font = egui::TextStyle::Monospace.resolve(ui.style());
@@ -147,6 +153,12 @@ impl MainWindow {
                 let col = ((pos.x - area.left()) / char_width).floor().max(0.0) as usize;
                 (row, col.saturating_sub(gutter) + editor.scroll_col)
             };
+            if response.hovered() {
+                self.wheel_rest += ui.input(|i| i.smooth_scroll_delta.y);
+                let whole = (self.wheel_rest / row_height).trunc();
+                self.wheel_rest -= whole * row_height;
+                wheel_rows = -(whole as isize);
+            }
             if response.drag_started() {
                 if let Some(origin) = ui.input(|i| i.pointer.press_origin()) {
                     let (r, c) = to_cell(origin);
@@ -246,6 +258,10 @@ impl MainWindow {
         if rows != self.fm_rows || cols != self.fm_cols {
             self.fm_rows = rows;
             self.fm_cols = cols;
+            ui.ctx().request_repaint();
+        }
+        if wheel_rows != 0 && let Some(editor) = self.fm.as_mut() {
+            editor.scroll_by(wheel_rows, rows);
             ui.ctx().request_repaint();
         }
     }

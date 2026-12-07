@@ -1,6 +1,12 @@
 use super::Editor;
 
 impl Editor {
+    pub fn scroll_by(&mut self, rows: isize, visible_rows: usize) {
+        let last_start = self.lines.len().saturating_sub(visible_rows);
+        let wanted = self.scroll_row as isize + rows;
+        self.scroll_row = wanted.clamp(0, last_start as isize) as usize;
+    }
+
     pub fn scroll_to_cursor(&mut self, visible_rows: usize, visible_cols: usize) {
         if self.cursor_row < self.scroll_row {
             self.scroll_row = self.cursor_row;
