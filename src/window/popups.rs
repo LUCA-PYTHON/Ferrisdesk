@@ -110,7 +110,9 @@ impl MainWindow {
                     std::path::absolute(&editor.file_path).is_ok_and(|p| p.starts_with(path))
                 });
                 if open_inside.is_some_and(|editor| editor.modified) {
-                    return Err("Unsaved changes: save or close the open file befor deleting".to_string());
+                    return Err(
+                        "Unsaved changes: save or close the open file befor deleting".to_string(),
+                    );
                 }
                 folder_tree::delete_entry(path, &root)?;
                 if open_inside.is_some() {

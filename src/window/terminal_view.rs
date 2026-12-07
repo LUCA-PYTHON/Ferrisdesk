@@ -107,7 +107,13 @@ impl MainWindow {
                             self.run_typed_line(&prompt, &ctx);
                         }
 
-                        if ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy))) {
+                        let output_selected = ui
+                            .ctx()
+                            .plugin_opt::<egui::text_selection::LabelSelectionState>()
+                            .is_some_and(|plugin| plugin.lock().has_selection());
+                        let copy_pressed =
+                            ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy)));
+                        if copy_pressed && !output_selected {
                             self.input.clear();
                         }
 

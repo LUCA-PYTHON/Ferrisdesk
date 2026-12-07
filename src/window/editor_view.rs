@@ -260,7 +260,9 @@ impl MainWindow {
             self.fm_cols = cols;
             ui.ctx().request_repaint();
         }
-        if wheel_rows != 0 && let Some(editor) = self.fm.as_mut() {
+        if wheel_rows != 0
+            && let Some(editor) = self.fm.as_mut()
+        {
             editor.scroll_by(wheel_rows, rows);
             ui.ctx().request_repaint();
         }
