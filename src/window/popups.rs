@@ -93,7 +93,8 @@ impl MainWindow {
             SidebarPopup::Rename(path) => {
                 let new_path = folder_tree::rename_entry(path, self.dialog_input.trim())?;
                 if let Some(editor) = self.fm.as_mut()
-                    && std::path::absolute(&editor.file_path).is_ok_and(|p| p == *path)
+                    && let Ok(open) = std::path::absolute(&editor.file_path)
+                    && let Ok(rest) = open.strip_prefix(path)
                 {
                     editor.file_path = new_path.to_string_lossy().into_owned();
                 }

@@ -89,7 +89,7 @@ impl MainWindow {
             self.notice = None;
             return;
         }
-        match Editor::open(&given) {
+        match Editor::open(&abs.to_string_lossy()) {
             Ok(editor) => {
                 self.fm = Some(editor);
                 self.notice = None;
