@@ -1,4 +1,3 @@
-// Enumeration, Datentyp mit mehreren Varianten eines Werts
 pub enum Command<'a> {
     Exit,
     Empty,
@@ -14,7 +13,6 @@ pub enum Command<'a> {
     Other(&'a str, &'a [&'a str]),
 }
 
-// Rausfiltern welcher "Command" jetzt ausgeführt wird
 pub fn recognize_command<'a>(parts: &'a [&'a str]) -> Command<'a> {
     if parts.is_empty() {
         return Command::Empty;
@@ -63,25 +61,27 @@ pub fn recognize_command<'a>(parts: &'a [&'a str]) -> Command<'a> {
     Command::Other(parts[0], &parts[1..])
 }
 
-// Eingabe zerlegen und "" erkennen
 pub fn split_into_words(line: &str) -> Vec<String> {
     let mut words: Vec<String> = Vec::new();
     let mut current = String::new();
     let mut in_quotes = false;
+    let mut in_word = false;
 
     for c in line.chars() {
         if c == '"' {
             in_quotes = !in_quotes;
+            in_word = true;
         } else if c.is_whitespace() && !in_quotes {
-            if !current.is_empty() {
-                words.push(current.clone());
-                current.clear();
+            if in_word {
+                words.push(std::mem::take(&mut current));
+                in_word = false;
             }
         } else {
             current.push(c);
+            in_word = true;
         }
     }
-    if !current.is_empty() {
+    if in_word {
         words.push(current);
     }
 

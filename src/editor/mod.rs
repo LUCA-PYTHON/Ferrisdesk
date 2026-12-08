@@ -28,7 +28,7 @@ pub enum MessageKind {
 
 #[derive(Clone)]
 pub struct UndoStep {
-    pub lines: Vec<Vec<char>>,
+    pub text: String,
     pub cursor_row: usize,
     pub cursor_col: usize,
 }

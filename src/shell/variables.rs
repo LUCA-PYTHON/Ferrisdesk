@@ -28,10 +28,19 @@ impl Default for ShellVariables {
     }
 }
 
-// $variable zerlegen und info aus env ziehen
 pub fn replace_variable(word: &str, state: &ShellVariables) -> String {
-    match word.strip_prefix("$") {
-        Some(name) => state.get(name).cloned().unwrap_or_default(),
-        None => word.to_string(),
+    let Some(rest) = word.strip_prefix('$') else {
+        return word.to_string();
+    };
+
+    let end = rest
+        .find(|c: char| !(c.is_alphanumeric() || c == '_'))
+        .unwrap_or(rest.len());
+    if end == 0 {
+        return word.to_string();
     }
+
+    let (name, tail) = rest.split_at(end);
+    let value = state.get(name).map_or("", String::as_str);
+    format!("{value}{tail}")
 }

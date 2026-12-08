@@ -17,6 +17,10 @@ pub enum NextStep {
 }
 
 pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) -> NextStep {
+    if !line.matches('"').count().is_multiple_of(2) {
+        let _ = writeln!(out, "Syntax Error: missing closing quote");
+        return NextStep::Failed;
+    }
     let parts = split_into_words(line.trim());
     let expanded: Vec<String> = parts.iter().map(|w| replace_variable(w, state)).collect();
     let refs: Vec<&str> = expanded.iter().map(|s| s.as_str()).collect();
@@ -35,9 +39,7 @@ pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) ->
         Command::Theme(args) => return NextStep::Theme(args.first().map(|name| name.to_string())),
         Command::Help => commands::help(out),
         Command::Firebu(args) => return NextStep::Firebu(args.first().map(|arg| arg.to_string())),
-        Command::Other(name, args) => {
-            writeln!(out, "Command: {:?}\nArgs: {:?}", name, args).map_err(|e| e.to_string())
-        }
+        Command::Other(name, _) => Err(format!("{}: command not found", name)),
     };
     if let Err(e) = result {
         let _ = writeln!(out, "{}", e);
