@@ -73,3 +73,17 @@ pub struct Editor {
     pub typing: bool,
     pub disk_stamp: Option<(std::time::SystemTime, u64)>,
 }
+
+pub const TAB_WIDTH: usize = 4;
+
+pub fn char_index(line: &[char], screen_col: usize) -> usize {
+    let mut x = 0;
+    for (i, &c) in line.iter().enumerate() {
+        x += if c == '\t' { TAB_WIDTH } else { 1 };
+        if screen_col < x {
+            return i;
+        }
+    }
+
+    line.len()
+}

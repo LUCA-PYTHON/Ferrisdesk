@@ -1,6 +1,6 @@
 use super::*;
 use eframe::egui::{self, Color32};
-use ferrisdesk::editor::{EditorDialog, MessageKind, SHORTCUTS};
+use ferrisdesk::editor::{EditorDialog, MessageKind, SHORTCUTS, TAB_WIDTH, char_index};
 
 pub(super) enum MouseAction {
     Click(usize, usize),
@@ -151,7 +151,11 @@ impl MainWindow {
                     .min(rows - 1)
                     + editor.scroll_row;
                 let col = ((pos.x - area.left()) / char_width).floor().max(0.0) as usize;
-                (row, col.saturating_sub(gutter) + editor.scroll_col)
+                
+                let screen_col = col.saturating_sub(gutter);
+                let line = editor.lines.get(row).map_or(&[][..], Vec::as_slice);
+                let visible = line.get(editor.scroll_col..).unwrap_or_default();
+                (row, editor.scroll_col + char_index(visible, screen_col))
             };
             if response.hovered() {
                 self.wheel_rest += ui.input(|i| i.smooth_scroll_delta.y);
@@ -234,7 +238,13 @@ impl MainWindow {
                     } else {
                         plain.clone()
                     };
-                    job.append(&ch.to_string(), 0.0, format);
+                    
+                    let shown = if *ch == '\t' {
+                        " ".repeat(TAB_WIDTH)
+                    } else {
+                        ch.to_string()
+                    };
+                    job.append(&shown, 0.0, format);
                 }
                 if is_cursor_row && editor.cursor_col >= editor.scroll_col + view.len() {
                     job.append(" ", 0.0, cursor_format.clone());

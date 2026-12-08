@@ -73,11 +73,10 @@ impl Editor {
             "\n"
         };
         let ends_with_newline = is_new_file || file_content.ends_with('\n');
-        let had_tabs = file_content.contains('\t');
 
         let mut lines: Vec<Vec<char>> = file_content
             .lines()
-            .map(|line| line.replace('\t', "    ").chars().collect())
+            .map(|line| line.chars().collect())
             .collect();
         if lines.is_empty() {
             lines.push(Vec::new());
@@ -109,9 +108,8 @@ impl Editor {
 
         if is_new_file {
             editor.set_info("New file created (not saved yet)");
-        } else if had_tabs {
-            editor.set_info("Tabs were converted to 4 spaces");
         }
+        
         Ok(editor)
     }
 

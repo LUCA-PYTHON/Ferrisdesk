@@ -1,4 +1,4 @@
-use super::Editor;
+use super::{Editor, TAB_WIDTH};
 
 impl Editor {
     pub fn scroll_by(&mut self, rows: isize, visible_rows: usize) {
@@ -47,8 +47,13 @@ impl Editor {
     }
 
     pub(super) fn insert_tab(&mut self) {
-        for _ in 0..4 {
-            self.insert_char(' ');
+        let uses_tabs = self.lines.iter().any(|line| line.first() == Some(&'\t'));
+        if uses_tabs {
+            self.insert_char('\t');
+        } else {
+            for _ in 0..TAB_WIDTH {
+                self.insert_char(' ');
+            }
         }
     }
 
