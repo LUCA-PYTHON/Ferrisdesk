@@ -94,9 +94,9 @@ impl MainWindow {
                 let new_path = folder_tree::rename_entry(path, self.dialog_input.trim())?;
                 if let Some(editor) = self.fm.as_mut()
                     && let Ok(open) = std::path::absolute(&editor.file_path)
-                    && let Ok(rest) = open.strip_prefix(path)
+                    && let Some(moved) = folder_tree::path_after_rename(&open, path, &new_path)
                 {
-                    editor.file_path = new_path.to_string_lossy().into_owned();
+                    editor.file_path = moved.to_string_lossy().into_owned();
                 }
                 Ok(())
             }

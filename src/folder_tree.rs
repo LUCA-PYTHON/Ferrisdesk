@@ -173,6 +173,15 @@ pub fn rename_entry(path: &Path, new_name: &str) -> Result<PathBuf, String> {
     Ok(new_path)
 }
 
+pub fn path_after_rename(open: &Path, old: &Path, new: &Path) -> Option<PathBuf> {
+    let rest = open.strip_prefix(old).ok()?;
+    if rest.as_os_str().is_empty() {
+        Some(new.to_path_buf())
+    } else {
+        Some(new.join(rest))
+    }
+}
+
 pub fn delete_entry(path: &Path, root: &Path) -> Result<(), String> {
     if path == root {
         return Err("The root folder cannot be deleted".into());

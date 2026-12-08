@@ -71,4 +71,5 @@ pub struct Editor {
     pub pending_clipboard: Option<String>,
     pub undo_stack: Vec<UndoStep>,
     pub typing: bool,
+    pub disk_stamp: Option<(std::time::SystemTime, u64)>,
 }

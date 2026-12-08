@@ -3,6 +3,7 @@ use crate::file_names::check_file_name;
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 fn read_text_file(file_path: &str) -> Result<String, String> {
     let size = fs::metadata(file_path)
@@ -23,6 +24,11 @@ fn read_text_file(file_path: &str) -> Result<String, String> {
     }
 
     String::from_utf8(bytes).map_err(|_| format!("fm: {} : not a UTF-8 text file", file_path))
+}
+
+fn disk_stamp(path: &Path) -> Option<(SystemTime, u64)> {
+    let meta = fs::metadata(path).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
 }
 
 fn temp_path(path: &Path) -> PathBuf {
@@ -98,6 +104,7 @@ impl Editor {
             pending_clipboard: None,
             undo_stack: Vec::new(),
             typing: false,
+            disk_stamp: disk_stamp(Path::new(file_path)),
         };
 
         if is_new_file {
@@ -148,8 +155,16 @@ impl Editor {
             file_text.push_str(self.line_ending);
         }
 
+        let on_disk = disk_stamp(Path::new(&self.file_path));
+        if on_disk != self.disk_stamp {
+            self.disk_stamp = on_disk;
+            self.set_error("File changed on disk! Save again to overwrite");
+            return false;
+        }
+
         match write_safely(Path::new(&self.file_path), &file_text) {
             Ok(()) => {
+                self.disk_stamp = disk_stamp(Path::new(&self.file_path));
                 self.modified = false;
                 self.set_info(format!("Saved {} lines", self.lines.len()));
                 true
@@ -182,11 +197,14 @@ impl Editor {
             return;
         }
 
+        let old_stamp = self.disk_stamp;
+        self.disk_stamp = disk_stamp(path);
         let old = std::mem::replace(&mut self.file_path, target);
         if self.save() {
             self.dialog = EditorDialog::Nothing;
         } else {
             self.file_path = old;
+            self.disk_stamp = old_stamp;
         }
     }
 
