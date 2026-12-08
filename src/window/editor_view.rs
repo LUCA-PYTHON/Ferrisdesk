@@ -151,7 +151,7 @@ impl MainWindow {
                     .min(rows - 1)
                     + editor.scroll_row;
                 let col = ((pos.x - area.left()) / char_width).floor().max(0.0) as usize;
-                
+
                 let screen_col = col.saturating_sub(gutter);
                 let line = editor.lines.get(row).map_or(&[][..], Vec::as_slice);
                 let visible = line.get(editor.scroll_col..).unwrap_or_default();
@@ -238,7 +238,7 @@ impl MainWindow {
                     } else {
                         plain.clone()
                     };
-                    
+
                     let shown = if *ch == '\t' {
                         " ".repeat(TAB_WIDTH)
                     } else {

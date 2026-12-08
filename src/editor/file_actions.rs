@@ -36,11 +36,10 @@ fn temp_path(path: &Path) -> PathBuf {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    path.with_file_name(format!(".{}.tmp", name))
+    path.with_file_name(format!(".{}.{}.tmp", name, std::process::id()))
 }
 
-fn write_and_replace(temp: &Path, path: &Path, text: &str) -> io::Result<()> {
-    let mut file = fs::File::create(temp)?;
+fn write_and_replace(mut file: fs::File, temp: &Path, path: &Path, text: &str) -> io::Result<()> {
     file.write_all(text.as_bytes())?;
     file.sync_all()?;
     if let Ok(meta) = fs::metadata(path) {
@@ -50,8 +49,13 @@ fn write_and_replace(temp: &Path, path: &Path, text: &str) -> io::Result<()> {
 }
 
 fn write_safely(path: &Path, text: &str) -> io::Result<()> {
-    let temp = temp_path(path);
-    let result = write_and_replace(&temp, path, text);
+    let target = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let temp = temp_path(&target);
+    let file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&temp)?;
+    let result = write_and_replace(file, &temp, &target, text);
     if result.is_err() {
         let _ = fs::remove_file(&temp);
     }
@@ -109,7 +113,7 @@ impl Editor {
         if is_new_file {
             editor.set_info("New file created (not saved yet)");
         }
-        
+
         Ok(editor)
     }
 
