@@ -17,12 +17,15 @@ pub struct TreeEntry {
 pub fn read_folder_sorted(dir: &Path) -> io::Result<Vec<TreeEntry>> {
     let mut nodes = Vec::new();
     for entry in fs::read_dir(dir)? {
-        let entry = entry?;
+        let Ok(entry) = entry else { continue };
         let name = entry.file_name().to_string_lossy().into_owned();
         if IGNORED.contains(&name.as_str()) {
             continue;
         }
-        let is_dir = entry.file_type()?.is_dir();
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        let is_dir = file_type.is_dir();
         nodes.push(TreeEntry {
             name,
             path: entry.path(),
@@ -77,7 +80,8 @@ impl FolderTree {
     }
 
     pub fn open_or_close(&mut self, path: &Path) {
-        toggle_in(&mut self.nodes, path);
+        self.error = None;
+        toggle_in(&mut self.nodes, path, &mut self.error);
     }
 
     pub fn go_to_parent(&mut self) -> bool {
@@ -94,19 +98,25 @@ impl FolderTree {
     }
 }
 
-fn toggle_in(nodes: &mut [TreeEntry], path: &Path) -> bool {
+fn toggle_in(nodes: &mut [TreeEntry], path: &Path, error: &mut Option<String>) -> bool {
     for node in nodes.iter_mut() {
         if node.path == path {
             if node.is_dir {
                 node.expanded = !node.expanded;
                 if node.expanded && node.children.is_none() {
-                    node.children = Some(read_folder_sorted(&node.path).unwrap_or_default());
+                    match read_folder_sorted(&node.path) {
+                        Ok(children) => node.children = Some(children),
+                        Err(e) => {
+                            node.expanded = false;
+                            *error = Some(format!("{}: {}", node.name, e));
+                        }
+                    }
                 }
             }
             return true;
         }
         if let Some(children) = node.children.as_mut()
-            && toggle_in(children, path)
+            && toggle_in(children, path, error)
         {
             return true;
         }

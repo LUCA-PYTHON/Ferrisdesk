@@ -31,7 +31,12 @@ impl MainWindow {
                 match &dialog {
                     SidebarPopup::Delete(path) => {
                         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("?");
-                        ui.label(format!("Really delete '{}'?", name));
+                        if path.is_dir() {
+                            ui.label(format!("Really delete folder '{}'?", name));
+                            ui.label("Everything inside is deleted");
+                        } else {
+                            ui.label(format!("Really delete '{}'?", name));
+                        }
                     }
                     _ => {
                         let response = ui.text_edit_singleline(&mut self.dialog_input);

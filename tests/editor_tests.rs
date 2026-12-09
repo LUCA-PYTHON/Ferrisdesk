@@ -200,7 +200,7 @@ fn ctrl_x_asks_when_modified() {
 
 fn temp_path_of(path: &Path) -> PathBuf {
     let name = path.file_name().unwrap().to_string_lossy();
-    path.with_file_name(format!(".{}.tmp", name))
+    path.with_file_name(format!(".{}.{}.tmp", name, std::process::id()))
 }
 
 //tests sicheres speichern
