@@ -110,6 +110,16 @@ pub fn cat(args: &[&str], out: &mut impl Write) -> Res {
     Ok(())
 }
 
+pub fn mkdir(args: &[&str]) -> Res {
+    if args.is_empty() {
+        return Err("mkdir: missing folder name".to_string());
+    }
+    for dir in args {
+        fs::create_dir(dir).map_err(|e| format!("mkdir: {}: {}", dir, e))?;
+    }
+    Ok(())
+}
+
 pub fn help(out: &mut impl Write) -> Res {
     let text = "\
 Info Menu for Ferrisdesk.
