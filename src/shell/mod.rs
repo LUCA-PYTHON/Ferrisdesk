@@ -12,6 +12,7 @@ pub enum NextStep {
     Exit,
     FileManager(Option<String>),
     Theme(Option<String>),
+    Clear,
     Failed,
     Firebu(Option<String>),
 }
@@ -37,8 +38,10 @@ pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) ->
             return NextStep::FileManager(args.first().map(|path| path.to_string()));
         }
         Command::Theme(args) => return NextStep::Theme(args.first().map(|name| name.to_string())),
-        Command::Help => commands::help(out),
+        Command::Ls(args) => commands::ls(args, out),
+        Command::Clear => return NextStep::Clear,
         Command::Firebu(args) => return NextStep::Firebu(args.first().map(|arg| arg.to_string())),
+        Command::Help => commands::help(out),
         Command::Other(name, _) => Err(format!("{}: command not found", name)),
     };
     if let Err(e) = result {

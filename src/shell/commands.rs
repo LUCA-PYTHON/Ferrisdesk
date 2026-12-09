@@ -1,6 +1,9 @@
 use crate::variables::ShellVariables;
 use std::env;
+use std::fs;
 use std::io::Write;
+use std::path::Path;
+use std::time::SystemTime;
 
 type Res = Result<(), String>;
 
@@ -58,6 +61,28 @@ pub fn show_variables(args: &[&str], state: &ShellVariables, out: &mut impl Writ
             Ok(())
         }
     }
+}
+
+pub fn ls(args: &[&str], out: &mut impl Write) -> Res {
+    let dir = args.first().copied().unwrap_or(".");
+    let path = Path::new(dir);
+    if path.is_file() {
+        return writeln!(out, "{}", dir).map_err(io_err);
+    }
+    let entries = fs::read_dir(path).map_err(|e| format!("ls: {}: {}", dir, e))?;
+    let mut names: Vec<String> = Vec::new();
+    for entry in entries.flatten() {
+        let mut name = entry.file_name().to_string_lossy().into_owned();
+        if entry.path().is_dir() {
+            name.push('/');
+        }
+        names.push(name);
+    }
+    names.sort_by_key(|name| name.to_lowercase());
+    for name in names {
+        writeln!(out, "{}", name).map_err(io_err)?;
+    }
+    Ok(())
 }
 
 pub fn help(out: &mut impl Write) -> Res {

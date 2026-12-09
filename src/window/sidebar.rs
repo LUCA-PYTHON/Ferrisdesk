@@ -98,8 +98,10 @@ impl MainWindow {
         if let Some(parent) = abs.parent()
             && !parent.is_dir()
         {
-            self.output
-                .push_str(&format!("fm: {}: directory does not exist\n", parent.display()));
+            self.output.push_str(&format!(
+                "fm: {}: directory does not exist\n",
+                parent.display()
+            ));
             return;
         }
 

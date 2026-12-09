@@ -26,6 +26,7 @@ impl MainWindow {
             NextStep::Exit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
             NextStep::FileManager(path) => self.show_file_manager(path),
             NextStep::Theme(name) => self.theme_command(name, ctx),
+            NextStep::Clear => self.output.clear(),
             NextStep::Firebu(arg) => self.firebu_command(arg, now),
             NextStep::Continue => {}
         }
