@@ -91,7 +91,7 @@ pub fn cat(args: &[&str], out: &mut impl Write) -> Res {
     if args.is_empty() {
         return Err("cat: missing file".to_string());
     }
-    
+
     for file in args {
         let size = fs::metadata(file)
             .map_err(|e| format!("cat: {}: {}", file, e))?
@@ -142,7 +142,7 @@ pub fn rm(args: &[&str]) -> Res {
         let target = Path::new(path);
         let result = if target.is_dir() {
             if !recursive {
-                return Err(format!("rm: {}: is a folder (use 'rm - r')", path));
+                return Err(format!("rm: {}: is a folder (use 'rm -r')", path));
             }
             fs::remove_dir_all(target)
         } else {
