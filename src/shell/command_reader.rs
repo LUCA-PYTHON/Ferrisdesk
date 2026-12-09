@@ -12,6 +12,7 @@ pub enum Command<'a> {
     Cat(&'a [&'a str]),
     Mkdir(&'a [&'a str]),
     Touch(&'a [&'a str]),
+    Rm(&'a [&'a str]),
     Clear,
     Firebu(&'a [&'a str]),
     Help,
@@ -69,6 +70,10 @@ pub fn recognize_command<'a>(parts: &'a [&'a str]) -> Command<'a> {
 
     if parts[0] == "touch" {
         return Command::Touch(&parts[1..]);
+    }
+
+    if parts[0] == "rm" {
+        return Command::Rm(&parts[1..]);
     }
 
     if parts[0] == "clear" || parts[0] == "cls" {

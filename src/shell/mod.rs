@@ -42,6 +42,7 @@ pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) ->
         Command::Cat(args) => commands::cat(args, out),
         Command::Mkdir(args) => commands::mkdir(args),
         Command::Touch(args) => commands::touch(args),
+        Command::Rm(args) => commands::rm(args),
         Command::Clear => return NextStep::Clear,
         Command::Firebu(args) => return NextStep::Firebu(args.first().map(|arg| arg.to_string())),
         Command::Help => commands::help(out),

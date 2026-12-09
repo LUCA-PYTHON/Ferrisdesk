@@ -132,6 +132,27 @@ pub fn touch(args: &[&str]) -> Res {
     Ok(())
 }
 
+pub fn rm(args: &[&str]) -> Res {
+    let recursive = args.first() == Some(&"-r");
+    let paths = if recursive { &args[1..] } else { args };
+    if paths.is_empty() {
+        return Err("rm: missing path".to_string());
+    }
+    for path in paths {
+        let target = Path::new(path);
+        let result = if target.is_dir() {
+            if !recursive {
+                return Err(format!("rm: {}: is a folder (use 'rm - r')", path));
+            }
+            fs::remove_dir_all(target)
+        } else {
+            fs::remove_file(target)
+        };
+        result.map_err(|e| format!("rm: {}: {}", path, e))?;
+    }
+    Ok(())
+}
+
 pub fn help(out: &mut impl Write) -> Res {
     let text = "\
 Info Menu for Ferrisdesk.
