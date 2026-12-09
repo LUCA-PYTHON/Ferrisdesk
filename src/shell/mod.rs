@@ -39,6 +39,7 @@ pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) ->
         }
         Command::Theme(args) => return NextStep::Theme(args.first().map(|name| name.to_string())),
         Command::Ls(args) => commands::ls(args, out),
+        Command::Cat(args) => commands::cat(args, out),
         Command::Clear => return NextStep::Clear,
         Command::Firebu(args) => return NextStep::Firebu(args.first().map(|arg| arg.to_string())),
         Command::Help => commands::help(out),

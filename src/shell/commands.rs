@@ -85,6 +85,31 @@ pub fn ls(args: &[&str], out: &mut impl Write) -> Res {
     Ok(())
 }
 
+const MAX_CAT_SIZE: u64 = 10 * 1024 * 1024;
+
+pub fn cat(args: &[&str], out: &mut impl Write) -> Res {
+    if args.is_empty() {
+        return Err("cat: missing file".to_string());
+    }
+    
+    for file in args {
+        let size = fs::metadata(file)
+            .map_err(|e| format!("cat: {}: {}", file, e))?
+            .len();
+        if size > MAX_CAT_SIZE {
+            return Err(format!("cat: {}: file is too larg", file));
+        }
+
+        let bytes = fs::read(file).map_err(|e| format!("cat: {}: {}", file, e))?;
+        let text = String::from_utf8_lossy(&bytes);
+        write!(out, "{}", text).map_err(io_err)?;
+        if !text.is_empty() && !text.ends_with('\n') {
+            writeln!(out).map_err(io_err)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn help(out: &mut impl Write) -> Res {
     let text = "\
 Info Menu for Ferrisdesk.

@@ -9,6 +9,7 @@ pub enum Command<'a> {
     Fm(&'a [&'a str]),
     Theme(&'a [&'a str]),
     Ls(&'a [&'a str]),
+    Cat(&'a [&'a str]),
     Clear,
     Firebu(&'a [&'a str]),
     Help,
@@ -54,6 +55,10 @@ pub fn recognize_command<'a>(parts: &'a [&'a str]) -> Command<'a> {
 
     if parts[0] == "ls" {
         return Command::Ls(&parts[1..]);
+    }
+
+    if parts[0] == "cat" {
+        return Command::Cat(&parts[1..]);
     }
 
     if parts[0] == "clear" || parts[0] == "cls" {
