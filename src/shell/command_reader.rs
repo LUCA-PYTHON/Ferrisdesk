@@ -15,7 +15,7 @@ pub enum Command<'a> {
     Rm(&'a [&'a str]),
     Clear,
     Firebu(&'a [&'a str]),
-    Help,
+    Help(&'a [&'a str]),
     Other(&'a str, &'a [&'a str]),
 }
 
@@ -85,7 +85,7 @@ pub fn recognize_command<'a>(parts: &'a [&'a str]) -> Command<'a> {
     }
 
     if parts[0] == "help" || parts[0] == "h" {
-        return Command::Help;
+        return Command::Help(&parts[1..]);
     }
 
     Command::Other(parts[0], &parts[1..])

@@ -1,6 +1,7 @@
 pub mod command_history;
 pub mod command_reader;
 pub mod commands;
+pub mod help;
 pub mod variables;
 
 use command_reader::{Command, recognize_command, split_into_words};
@@ -45,7 +46,7 @@ pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) ->
         Command::Rm(args) => commands::rm(args),
         Command::Clear => return NextStep::Clear,
         Command::Firebu(args) => return NextStep::Firebu(args.first().map(|arg| arg.to_string())),
-        Command::Help => commands::help(out),
+        Command::Help(args) => help::help(args, out),
         Command::Other(name, _) => Err(format!("{}: command not found", name)),
     };
     if let Err(e) = result {

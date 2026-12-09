@@ -97,7 +97,7 @@ pub fn cat(args: &[&str], out: &mut impl Write) -> Res {
             .map_err(|e| format!("cat: {}: {}", file, e))?
             .len();
         if size > MAX_CAT_SIZE {
-            return Err(format!("cat: {}: file is too larg", file));
+            return Err(format!("cat: {}: file too large", file));
         }
 
         let bytes = fs::read(file).map_err(|e| format!("cat: {}: {}", file, e))?;
@@ -151,21 +151,4 @@ pub fn rm(args: &[&str]) -> Res {
         result.map_err(|e| format!("rm: {}: {}", path, e))?;
     }
     Ok(())
-}
-
-pub fn help(out: &mut impl Write) -> Res {
-    let text = "\
-Info Menu for Ferrisdesk.
-Befehle:
-  -> echo <text>
-  -> pwd
-  -> cd <path>
-  -> export <name>=<value>
-  -> env <NAME>
-  -> fm [path]
-  -> theme [dark|light|system]
-  -> firebu [on|off]
-  -> help
-";
-    write!(out, "{}", text).map_err(io_err)
 }
