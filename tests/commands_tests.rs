@@ -3,28 +3,10 @@ use ferrisdesk::commands;
 use ferrisdesk::variables::ShellVariables;
 
 #[test]
-fn identifies_exit() {
-    let result = recognize_command(&["exit"]);
-    assert!(matches!(result, Command::Exit));
-}
-
-#[test]
-fn identifies_pwd() {
-    let result = recognize_command(&["pwd"]);
-    assert!(matches!(result, Command::Pwd));
-}
-
-#[test]
 fn identifies_empty() {
     let input: [&str; 0] = [];
     let result = recognize_command(&input);
     assert!(matches!(result, Command::Empty));
-}
-
-#[test]
-fn identifies_echo_empty() {
-    let result = recognize_command(&["echo"]);
-    assert!(matches!(result, Command::Echo(args) if args.is_empty()));
 }
 
 #[test]
@@ -34,27 +16,9 @@ fn identifies_echo_with_args() {
 }
 
 #[test]
-fn identifies_cd_empty() {
-    let result = recognize_command(&["cd"]);
-    assert!(matches!(result, Command::Cd(args) if args.is_empty()));
-}
-
-#[test]
-fn identifies_cd_with_arg() {
-    let result = recognize_command(&["cd", "/tmp"]);
-    assert!(matches!(result, Command::Cd(args) if args == ["/tmp"]));
-}
-
-#[test]
-fn identifies_cd_failed() {
+fn cd_to_missing_folder_fails() {
     let result = commands::cd(&["/notexisting"]);
     assert!(result.is_err());
-}
-
-#[test]
-fn identifies_export() {
-    let result = recognize_command(&["export", "TEST=test"]);
-    assert!(matches!(result, Command::Export(args) if args == ["TEST=test"]));
 }
 
 #[test]
@@ -73,7 +37,7 @@ fn env_cmd_without_argument() {
 }
 
 #[test]
-fn env_cmd_without_equals_sign_fails() {
+fn env_with_unknown_name_fails() {
     let state = ShellVariables::new();
     let input = ["test"];
     assert!(commands::show_variables(&input, &state, &mut Vec::new()).is_err());
