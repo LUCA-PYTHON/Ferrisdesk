@@ -120,6 +120,18 @@ pub fn mkdir(args: &[&str]) -> Res {
     Ok(())
 }
 
+pub fn touch(args: &[&str]) -> Res {
+    if args.is_empty() {
+        return Err("touch: missing file name".to_string());
+    }
+    for file in args {
+        let opened = fs::OpenOptions::new().create(true).append(true).open(file);
+        let result = opened.and_then(|f| f.set_modified(SystemTime::now()));
+        result.map_err(|e| format!("touch: {}: {}", file, e))?;
+    }
+    Ok(())
+}
+
 pub fn help(out: &mut impl Write) -> Res {
     let text = "\
 Info Menu for Ferrisdesk.
