@@ -164,6 +164,14 @@ impl Editor {
             return false;
         }
 
+        if let Some(parent) = Path::new(&self.file_path).parent()
+            && !parent.as_os_str().is_empty()
+            && !parent.is_dir()
+        {
+            self.set_error("Error: directory dose not exist");
+            return false;
+        }
+
         match write_safely(Path::new(&self.file_path), &file_text) {
             Ok(()) => {
                 self.disk_stamp = disk_stamp(Path::new(&self.file_path));

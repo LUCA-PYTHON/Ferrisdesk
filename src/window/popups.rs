@@ -33,7 +33,7 @@ impl MainWindow {
                         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("?");
                         if path.is_dir() {
                             ui.label(format!("Really delete folder '{}'?", name));
-                            ui.label("Everything inside is deleted");
+                            ui.label("Everything inside will be deleted");
                         } else {
                             ui.label(format!("Really delete '{}'?", name));
                         }

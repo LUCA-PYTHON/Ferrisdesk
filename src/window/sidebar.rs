@@ -89,6 +89,20 @@ impl MainWindow {
             self.notice = None;
             return;
         }
+
+        if abs.is_dir() {
+            self.folder_tree = Some(FolderTree::new(abs));
+            self.notice = None;
+            return;
+        }
+        if let Some(parent) = abs.parent()
+            && !parent.is_dir()
+        {
+            self.output
+                .push_str(&format!("fm: {}: directory does not exist\n", parent.display()));
+            return;
+        }
+
         match Editor::open(&abs.to_string_lossy()) {
             Ok(editor) => {
                 self.fm = Some(editor);
