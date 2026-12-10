@@ -5,4 +5,6 @@ pub mod folder_tree;
 pub mod settings;
 pub mod shell;
 
-pub use shell::{NextStep, command_history, command_reader, commands, help, run_line, variables};
+pub use shell::{
+    NextStep, command_history, command_reader, commands, help, program, run_line, variables,
+};

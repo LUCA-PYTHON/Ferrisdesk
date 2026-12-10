@@ -2,9 +2,11 @@ pub mod command_history;
 pub mod command_reader;
 pub mod commands;
 pub mod help;
+pub mod program;
 pub mod variables;
 
 use command_reader::{Command, recognize_command, split_into_words};
+use program::RunningProgram;
 use std::io::Write;
 use variables::{ShellVariables, replace_variable};
 
@@ -16,6 +18,7 @@ pub enum NextStep {
     Clear,
     Failed,
     Firebu(Option<String>),
+    Started(RunningProgram),
 }
 
 pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) -> NextStep {
@@ -47,7 +50,10 @@ pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) ->
         Command::Clear => return NextStep::Clear,
         Command::Firebu(args) => return NextStep::Firebu(args.first().map(|arg| arg.to_string())),
         Command::Help(args) => help::help(args, out),
-        Command::Other(name, _) => Err(format!("{}: command not found", name)),
+        Command::Other(name, args) => match RunningProgram::start(name, args, state) {
+            Ok(program) => return NextStep::Started(program),
+            Err(e) => Err(e),
+        },
     };
     if let Err(e) = result {
         let _ = writeln!(out, "{}", e);

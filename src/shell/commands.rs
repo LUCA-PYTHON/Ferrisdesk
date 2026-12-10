@@ -1,8 +1,9 @@
 use crate::variables::ShellVariables;
 use std::env;
 use std::fs;
-use std::io::Write;
+use std::io::{self, ErrorKind, Write};
 use std::path::Path;
+use std::process::{self, ExitStatus, Stdio};
 use std::time::SystemTime;
 
 type Res = Result<(), String>;
@@ -151,4 +152,46 @@ pub fn rm(args: &[&str]) -> Res {
         result.map_err(|e| format!("rm: {}: {}", path, e))?;
     }
     Ok(())
+}
+
+pub fn build_command(name: &str, args: &[&str], state: &ShellVariables) -> process::Command {
+    let mut command = process::Command::new(name);
+    command.args(args);
+    command.env_clear().envs(state.all());
+    command.stdin(Stdio::null());
+
+    #[cfg(windows)]
+    {
+        use ::std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOWS: u32 = 0x0800_0000;
+        command.creation_flags(CREATE_NO_WINDOWS);
+    }
+
+    command
+}
+
+pub fn start_error(name: &str, error: io::Error) -> String {
+    match error.kind() {
+        ErrorKind::NotFound => format!("{}: command not found", name),
+        _ => format!("{}: {}", name, error),
+    }
+}
+
+pub fn exit_result(status: ExitStatus) -> Res {
+    if status.success() {
+        return Ok(());
+    }
+    match status.code() {
+        Some(code) => Err(format!("[exit code {}]", code)),
+        None => Err("[program was stopped]".to_string()),
+    }
+}
+
+pub fn run_extern(name: &str, args: &[&str], state: &ShellVariables, out: &mut impl Write) -> Res {
+    let output = build_command(name, args, state)
+        .output()
+        .map_err(|e| start_error(name, e))?;
+    write!(out, "{}", String::from_utf8_lossy(&output.stdout)).map_err(io_err)?;
+    write!(out, "{}", String::from_utf8_lossy(&output.stderr)).map_err(io_err)?;
+    exit_result(output.status)
 }

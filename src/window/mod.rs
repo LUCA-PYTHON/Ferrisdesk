@@ -1,6 +1,7 @@
 use eframe::egui;
 use ferrisdesk::editor::Editor;
 use ferrisdesk::folder_tree::FolderTree;
+use ferrisdesk::program::RunningProgram;
 use ferrisdesk::settings::{self, ThemeChoice};
 use ferrisdesk::variables::ShellVariables;
 
@@ -34,6 +35,8 @@ pub struct MainWindow {
     quit_after_close: bool,
     firebu: FirebuView,
     wheel_rest: f32,
+    running: Option<RunningProgram>,
+    clear_selection: bool,
 }
 
 fn build_prompt() -> String {
@@ -65,6 +68,8 @@ impl MainWindow {
             quit_after_close: false,
             firebu,
             wheel_rest: 0.0,
+            running: None,
+            clear_selection: false,
         }
     }
 
@@ -100,6 +105,7 @@ impl eframe::App for MainWindow {
             self.set_theme(ui.ctx(), next);
         }
 
+        self.poll_program(ui.ctx());
         self.draw_sidebar(ui);
         self.draw_popup(ui.ctx());
         if self.fm.is_some() {

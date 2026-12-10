@@ -12,7 +12,7 @@ impl MainWindow {
         let flow = run_line(&line, &mut self.state, &mut buf);
         self.output.push_str(&String::from_utf8_lossy(&buf));
 
-        let now = ctx.input(|i| i.time);
+        let now = ctx.input(|ip| ip.time);
         match flow {
             NextStep::Failed => self.firebu.logic.react(Event::CommandFailed, now),
             NextStep::Continue if !line.trim().is_empty() => {
@@ -28,7 +28,37 @@ impl MainWindow {
             NextStep::Theme(name) => self.theme_command(name, ctx),
             NextStep::Clear => self.output.clear(),
             NextStep::Firebu(arg) => self.firebu_command(arg, now),
+            NextStep::Started(program) => {
+                self.running = Some(program);
+                self.firebu.logic.set(Pose::Think, now);
+            }
             NextStep::Continue => {}
+        }
+    }
+
+    pub(super) fn poll_program(&mut self, ctx: &egui::Context) {
+        let Some(program) = self.running.as_mut() else {
+            return;
+        };
+        let mut lines = Vec::new();
+        let finished = program.poll(&mut lines);
+        for line in lines {
+            self.output.push_str(&line);
+            self.output.push('\n');
+        }
+
+        let now = ctx.input(|ip| ip.time);
+        match finished {
+            None => ctx.request_repaint_after(std::time::Duration::from_millis(50)),
+            Some(Ok(())) => {
+                self.running = None;
+                self.firebu.logic.react(Event::CommandOk, now);
+            }
+            Some(Err(e)) => {
+                self.running = None;
+                self.output.push_str(&format!("{}\n", e));
+                self.firebu.logic.react(Event::CommandFailed, now);
+            }
         }
     }
 
@@ -79,12 +109,37 @@ impl MainWindow {
     pub(super) fn draw_terminal(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
 
+        if std::mem::take(&mut self.clear_selection) && let Some(plugin) = ctx.plugin_opt::<egui::text_selection::LabelSelectionState>() {
+            plugin.lock().clear_selection();
+        }
+
         egui::CentralPanel::default().show(ui, |ui| {
             egui::ScrollArea::vertical()
                 .stick_to_bottom(true)
                 .auto_shrink([false; 2])
                 .show(ui, |ui| {
                     ui.label(egui::RichText::new(&self.output).monospace());
+
+                    let output_selected = ui
+                        .ctx()
+                        .plugin_opt::<egui::text_selection::LabelSelectionState>()
+                        .is_some_and(|plugin| plugin.lock().has_selection());
+                    let copy_pressed =
+                        ui.input(|ip| ip.events.iter().any(|e| matches!(e, egui::Event::Copy)));
+                    let ctrl_c = copy_pressed && !output_selected;
+
+                    if let Some(program) = self.running.as_mut() {
+                        if ctrl_c {
+                            program.stop();
+                            self.output.push_str("^C\n");
+                        }
+                        ui.label(
+                            egui::RichText::new(format!("{} is running ...", program.name))
+                                .monospace()
+                                .italics(),
+                        );
+                        return;
+                    }
 
                     ui.horizontal(|ui| {
                         let prompt = build_prompt();
@@ -104,17 +159,12 @@ impl MainWindow {
                         self.firebu.dodge = self.firebu.dodged(text);
                         let response = output.response.response;
 
-                        if response.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        if response.lost_focus() && ui.input(|ip| ip.key_pressed(egui::Key::Enter))
+                        {
                             self.run_typed_line(&prompt, &ctx);
                         }
 
-                        let output_selected = ui
-                            .ctx()
-                            .plugin_opt::<egui::text_selection::LabelSelectionState>()
-                            .is_some_and(|plugin| plugin.lock().has_selection());
-                        let copy_pressed =
-                            ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy)));
-                        if copy_pressed && !output_selected {
+                        if ctrl_c {
                             self.input.clear();
                         }
 
