@@ -143,12 +143,12 @@ pub fn help(args: &[&str], out: &mut impl Write) -> Res {
     }
     if let Some(entry) = COMMANDS.iter().find(|e| e.name() == *word) {
         writeln!(out, "{}\n  {}", entry.usage, entry.text).map_err(io_err)?;
-        return writeln!(out, "  (topic: {})", entry.categorie.name()).map_err(io_err);
+        return writeln!(out, "  (categorie: {})", entry.categorie.name()).map_err(io_err);
     }
 
     let categorie: Vec<&str> = Categories::ALL.iter().map(|t| t.name()).collect();
     Err(format!(
-        "help: no help for '{}'. Categories: {}",
+        "help: no help for '{}'. categories: {}",
         word,
         categorie.join(", ")
     ))
