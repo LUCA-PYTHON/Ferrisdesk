@@ -33,6 +33,17 @@ echo "Baue $name nach $out/"
  
 rm -rf "$out"
  
+if [ "$os" = "linux" ]; then
+    tools="$HOME/.cache/.cargo-packager/AppImage"
+    apprun="$tools/AppRun-$(uname -m)"
+    mkdir -p "$tools"
+    if [ ! -f "$apprun" ]; then
+        curl -fsSL -o "$apprun" \
+            "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-$(uname -m)"
+    fi
+    chmod 755 "$apprun"
+fi
+
 echo "cargo packager --release --formats $formats --out-dir $out"
 cargo packager --release --formats "$formats" --out-dir "$out"
  
@@ -53,4 +64,3 @@ rm -rf "$out/.cargo-packager"
 echo
 echo "Fertig. Inhalt von $out/:"
 ls -lh "$out"
- 

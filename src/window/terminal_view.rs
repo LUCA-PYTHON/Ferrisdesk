@@ -109,7 +109,9 @@ impl MainWindow {
     pub(super) fn draw_terminal(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
 
-        if std::mem::take(&mut self.clear_selection) && let Some(plugin) = ctx.plugin_opt::<egui::text_selection::LabelSelectionState>() {
+        if std::mem::take(&mut self.clear_selection)
+            && let Some(plugin) = ctx.plugin_opt::<egui::text_selection::LabelSelectionState>()
+        {
             plugin.lock().clear_selection();
         }
 

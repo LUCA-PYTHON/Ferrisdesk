@@ -43,7 +43,7 @@ fn help_for_one_command() {
     let (step, text) = run("help rm");
     assert!(matches!(step, NextStep::Continue));
     assert!(text.contains("rm [-r] <path>..."));
-    assert!(text.contains("topic: files"));
+    assert!(text.contains("categorie: files"));
 }
 
 #[test]
