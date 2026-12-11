@@ -1,4 +1,5 @@
 use eframe::egui;
+use ferrisdesk::command_history::History;
 use ferrisdesk::editor::Editor;
 use ferrisdesk::folder_tree::FolderTree;
 use ferrisdesk::program::RunningProgram;
@@ -37,6 +38,7 @@ pub struct MainWindow {
     wheel_rest: f32,
     running: Option<RunningProgram>,
     clear_selection: bool,
+    history: History,
 }
 
 fn build_prompt() -> String {
@@ -70,6 +72,7 @@ impl MainWindow {
             wheel_rest: 0.0,
             running: None,
             clear_selection: false,
+            history: History::load(),
         }
     }
 

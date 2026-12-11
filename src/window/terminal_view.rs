@@ -6,6 +6,7 @@ impl MainWindow {
     pub(super) fn run_typed_line(&mut self, prompt: &str, ctx: &egui::Context) {
         let line = std::mem::take(&mut self.input);
         ferrisdesk::command_history::save_line(&line);
+        self.history.add(&line);
         self.output.push_str(&format!("{} {}\n", prompt, line));
 
         let mut buf: Vec<u8> = Vec::new();
@@ -151,7 +152,28 @@ impl MainWindow {
                                 .color(colors_for(ui.visuals().dark_mode).prompt),
                         );
 
-                        let output = egui::TextEdit::singleline(&mut self.input)
+                        let mut from_history = false;
+                        if self.explorer_dialog.is_none() {
+                            let up = ui.input_mut(|ip| {
+                                ip.consume_key(egui::Modifiers::NONE, egui::Key::ArrowUp)
+                            });
+                            let down = ui.input_mut(|ip| {
+                                ip.consume_key(egui::Modifiers::NONE, egui::Key::ArrowDown)
+                            });
+                            let line = if up {
+                                self.history.older(&self.input)
+                            } else if down {
+                                self.history.newer()
+                            } else {
+                                None
+                            };
+                            if let Some(line) = line {
+                                self.input = line.to_string();
+                                from_history = true;
+                            }
+                        }
+
+                        let mut output = egui::TextEdit::singleline(&mut self.input)
                             .font(egui::TextStyle::Monospace)
                             .frame(egui::Frame::NONE)
                             .desired_width(f32::INFINITY)
@@ -160,6 +182,15 @@ impl MainWindow {
                             egui::Rect::from_min_size(output.galley_pos, output.galley.size());
                         self.firebu.dodge = self.firebu.dodged(text);
                         let response = output.response.response;
+
+                        if from_history {
+                            let end = egui::text::CCursor::new(self.input.chars().count());
+                            output
+                                .state
+                                .cursor
+                                .set_char_range(Some(egui::text::CCursorRange::one(end)));
+                            output.state.store(ui.ctx(), response.id);
+                        }
 
                         if response.lost_focus() && ui.input(|ip| ip.key_pressed(egui::Key::Enter))
                         {

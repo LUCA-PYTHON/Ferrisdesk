@@ -1,8 +1,12 @@
+use std::fs;
 use std::io::Write;
+use std::path::PathBuf;
 
-pub fn history_path() -> Option<std::path::PathBuf> {
+pub const MAX_LINES: usize = 1000;
+
+pub fn history_path() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(std::path::PathBuf::from(home).join(".ferrisdesk_history"))
+    Some(PathBuf::from(home).join(".ferrisdesk_history"))
 }
 
 pub fn save_line(line: &str) {
@@ -16,5 +20,76 @@ pub fn save_line(line: &str) {
             .open(path)
     {
         let _ = writeln!(file, "{}", line.trim_end());
+    }
+}
+
+pub struct History {
+    lines: Vec<String>,
+    position: Option<usize>,
+    draft: String,
+}
+
+impl History {
+    pub fn from_text(text: &str) -> History {
+        let mut lines: Vec<String> = text
+            .lines()
+            .map(|line| line.trim_end().to_string())
+            .filter(|line| !line.trim().is_empty())
+            .collect();
+        if lines.len() > MAX_LINES {
+            lines.drain(..lines.len() - MAX_LINES);
+        }
+
+        History {
+            lines,
+            position: None,
+            draft: String::new(),
+        }
+    }
+
+    pub fn load() -> History {
+        let text = history_path()
+            .and_then(|path| fs::read_to_string(path).ok())
+            .unwrap_or_default();
+
+        History::from_text(&text)
+    }
+
+    pub fn lines(&self) -> &[String] {
+        &self.lines
+    }
+
+    pub fn add(&mut self, line: &str) {
+        self.position = None;
+        let line = line.trim_end();
+        if line.trim().is_empty() || self.lines.last().is_some_and(|last| last == line) {
+            return;
+        }
+        self.lines.push(line.to_string());
+    }
+
+    pub fn older(&mut self, current: &str) -> Option<&str> {
+        let new_position = match self.position {
+            None if self.lines.is_empty() => return None,
+            None => {
+                self.draft = current.to_string();
+                self.lines.len() - 1
+            }
+            Some(0) => return None,
+            Some(i) => i - 1,
+        };
+        self.position = Some(new_position);
+        Some(&self.lines[new_position])
+    }
+
+    pub fn newer(&mut self) -> Option<&str> {
+        let i = self.position?;
+        if i + 1 < self.lines.len() {
+            self.position = Some(i + 1);
+            Some(&self.lines[i + 1])
+        } else {
+            self.position = None;
+            Some(&self.draft)
+        }
     }
 }
