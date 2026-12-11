@@ -19,6 +19,7 @@ Unten rechts sitzt **Firebu**, eine kleine Flamme, die auf das reagiert, was du 
 - Editor mit Suche, Rückgängig, Auswahl mit Maus und Tastatur, Kopieren und Einfügen
 - Helles und dunkles Farbschema (`theme` oder `STRG + T`)
 - Maskottchen Firebu mit 12 Animationen (siehe unten)
+- Jede Eingabe wird im Verlauf ~/.ferrisdesk_history gespeichert (höchstens 1000 Zeilen). Mit ↑ und ↓ blätterst du durch alte Befehle.
 - Läuft unter Windows und Linux (auch in WSL)
  
 ## Download
@@ -82,7 +83,8 @@ python skript.py
 - Variablen aus `export` bekommt das Programm mit.
 - Unter Windows sind `dir`, `copy` und `del` keine Programme, sondern in `cmd.exe` eingebaut. Dafür `cmd /C dir` schreiben.
 - Programme, die während des Laufens nach einer Eingabe fragen (z. B. `python` ohne Skript), werden noch nicht unterstützt. Sie bekommen eine leere Eingabe.
- 
+ - STRG + C bricht das Programm ab.
+
 ## Andere Funktionen
  
 ### String-Verarbeitung
@@ -189,6 +191,7 @@ Alle Tests laufen mit `cargo test`.
 | `run_line_tests` | Ganze Zeilen ausführen (`fm`, `theme` und `firebu` geben den richtigen nächsten Schritt zurück) |
 | `settings_tests` | Theme und Firebu lesen, schreiben und durchwechseln |
 | `variables_test` | `$NAME` ersetzen, `export` zusammen mit `echo`, unbekannte Befehle |
+| history_tests | Verlauf: Laden, Blättern mit ↑/↓, doppelte und leere Zeilen |
  
 ## License
 Dieses Projekt steht unter der [Apache License 2.0](LICENSE).
