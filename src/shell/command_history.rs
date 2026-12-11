@@ -48,11 +48,18 @@ impl History {
     }
 
     pub fn load() -> History {
-        let text = history_path()
-            .and_then(|path| fs::read_to_string(path).ok())
-            .unwrap_or_default();
+        let Some(path) = history_path() else {
+            return History::from_text("");
+        };
+        let text = fs::read_to_string(&path).unwrap_or_default();
+        let history = History::from_text(&text);
 
-        History::from_text(&text)
+        if text.lines().count() > 2 * MAX_LINES {
+            let mut short = history.lines.join("\n");
+            short.push('\n');
+            let _ = fs::write(&path, short);
+        }
+        history
     }
 
     pub fn lines(&self) -> &[String] {
