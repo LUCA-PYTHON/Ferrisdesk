@@ -1,3 +1,4 @@
+pub mod app_dir;
 pub mod editor;
 pub mod file_names;
 pub mod firebu;
