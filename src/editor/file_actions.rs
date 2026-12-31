@@ -180,6 +180,11 @@ impl Editor {
                 true
             }
             Err(e) => {
+                log::error!(
+                    "Saving failed: {}: {}",
+                    crate::logging::short_name(Path::new(&self.file_path)),
+                    e
+                );
                 self.set_error(format!("Error saving: {}", e));
                 false
             }

@@ -1,3 +1,4 @@
+use crate::app_dir::{AppDir, write_private};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -37,8 +38,7 @@ impl ThemeChoice {
 }
 
 pub fn theme_path() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".ferrisdesk_theme"))
+    Some(AppDir::from_home()?.theme())
 }
 
 pub fn read_theme(path: &Path) -> Option<ThemeChoice> {
@@ -46,7 +46,7 @@ pub fn read_theme(path: &Path) -> Option<ThemeChoice> {
 }
 
 pub fn write_theme(path: &Path, choice: ThemeChoice) -> io::Result<()> {
-    fs::write(path, choice.name())
+    write_private(path, choice.name())
 }
 
 pub fn load_theme() -> ThemeChoice {
@@ -56,14 +56,15 @@ pub fn load_theme() -> ThemeChoice {
 }
 
 pub fn save_theme(choice: ThemeChoice) {
-    if let Some(path) = theme_path() {
-        let _ = write_theme(&path, choice);
+    if let Some(path) = theme_path()
+        && let Err(e) = write_theme(&path, choice)
+    {
+        log::warn!("Could not save theme: {}", e);
     }
 }
 
 pub fn firebu_path() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".ferrisdesk_firebu"))
+    Some(AppDir::from_home()?.firebu())
 }
 
 pub fn read_firebu(path: &Path) -> Option<bool> {
@@ -75,7 +76,7 @@ pub fn read_firebu(path: &Path) -> Option<bool> {
 }
 
 pub fn write_firebu(path: &Path, visible: bool) -> io::Result<()> {
-    fs::write(path, if visible { "on" } else { "off" })
+    write_private(path, if visible { "on" } else { "off" })
 }
 
 pub fn load_firebu() -> bool {
@@ -85,7 +86,9 @@ pub fn load_firebu() -> bool {
 }
 
 pub fn save_firebu(visible: bool) {
-    if let Some(path) = firebu_path() {
-        let _ = write_firebu(&path, visible);
+    if let Some(path) = firebu_path()
+        && let Err(e) = write_firebu(&path, visible)
+    {
+        log::warn!("Could not save Firebu setting: {}", e);
     }
 }

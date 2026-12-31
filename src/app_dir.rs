@@ -70,7 +70,8 @@ pub fn create_private_dir(path: &Path) -> io::Result<()> {
 }
 
 fn private_options() -> OpenOptions {
-    let options = OpenOptions::new();
+    #[allow(unused_mut)] // options is never changed on Windows
+    let mut options = OpenOptions::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt;

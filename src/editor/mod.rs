@@ -1,4 +1,4 @@
-// Starte des Moduls 'file managment'
+// Start of the 'file management' module
 mod file_actions;
 mod keyboard;
 mod search;

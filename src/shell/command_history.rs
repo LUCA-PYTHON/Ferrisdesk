@@ -1,3 +1,4 @@
+use crate::app_dir::{AppDir, open_private_append, write_private};
 use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
@@ -5,21 +6,20 @@ use std::path::PathBuf;
 pub const MAX_LINES: usize = 1000;
 
 pub fn history_path() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"))?;
-    Some(PathBuf::from(home).join(".ferrisdesk_history"))
+    Some(AppDir::from_home()?.history())
 }
 
 pub fn save_line(line: &str) {
     if line.trim().is_empty() {
         return;
     }
-    if let Some(path) = history_path()
-        && let Ok(mut file) = std::fs::OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(path)
-    {
-        let _ = writeln!(file, "{}", line.trim_end());
+    let Some(path) = history_path() else {
+        return;
+    };
+    let result =
+        open_private_append(&path).and_then(|mut file| writeln!(file, "{}", line.trim_end()));
+    if let Err(e) = result {
+        log::warn!("Could not save history: {}", e);
     }
 }
 
@@ -57,7 +57,9 @@ impl History {
         if text.lines().count() > 2 * MAX_LINES {
             let mut short = history.lines.join("\n");
             short.push('\n');
-            let _ = fs::write(&path, short);
+            if let Err(e) = write_private(&path, &short) {
+                log::warn!("Could not shorten history: {}", e);
+            }
         }
         history
     }

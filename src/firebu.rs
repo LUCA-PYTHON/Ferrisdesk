@@ -1,4 +1,4 @@
-// Firebu, das Maskottchen von Ferrisdesk.
+// Firebu, the mascot of Ferrisdesk.
 pub const COLUMNS: usize = 8;
 pub const ROWS: usize = 12;
 pub const BLINK_AFTER: f64 = 4.0;

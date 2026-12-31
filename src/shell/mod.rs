@@ -21,6 +21,11 @@ pub enum NextStep {
     Started(RunningProgram),
 }
 
+/// Only the program name for the log, without folders and arguments.
+fn program_name(name: &str) -> String {
+    crate::logging::short_name(std::path::Path::new(name))
+}
+
 pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) -> NextStep {
     if !line.matches('"').count().is_multiple_of(2) {
         let _ = writeln!(out, "Syntax Error: missing closing quote");
@@ -52,7 +57,10 @@ pub fn run_line(line: &str, state: &mut ShellVariables, out: &mut impl Write) ->
         Command::Help(args) => help::help(args, out),
         Command::Other(name, args) => match RunningProgram::start(name, args, state) {
             Ok(program) => return NextStep::Started(program),
-            Err(e) => Err(e),
+            Err(e) => {
+                log::warn!("Could not start program: {}", program_name(name));
+                Err(e)
+            }
         },
     };
     if let Err(e) = result {
