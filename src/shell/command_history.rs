@@ -9,6 +9,10 @@ pub fn history_path() -> Option<PathBuf> {
     Some(AppDir::from_home()?.history())
 }
 
+pub fn should_remember(line: &str) -> bool {
+    !line.trim().is_empty() && !line.starts_with(' ')
+}
+
 pub fn save_line(line: &str) {
     if line.trim().is_empty() {
         return;
@@ -70,6 +74,11 @@ impl History {
 
     pub fn add(&mut self, line: &str) {
         self.position = None;
+
+        if !should_remember(line) {
+            return;
+        }
+
         let line = line.trim_end();
         if line.trim().is_empty() || self.lines.last().is_some_and(|last| last == line) {
             return;
