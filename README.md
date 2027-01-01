@@ -19,7 +19,9 @@ Unten rechts sitzt **Firebu**, eine kleine Flamme, die auf das reagiert, was du 
 - Editor mit Suche, Rückgängig, Auswahl mit Maus und Tastatur, Kopieren und Einfügen
 - Helles und dunkles Farbschema (`theme` oder `STRG + T`)
 - Maskottchen Firebu mit 12 Animationen (siehe unten)
-- Jede Eingabe wird im Verlauf ~/.ferrisdesk_history gespeichert (höchstens 1000 Zeilen). Mit ↑ und ↓ blätterst du durch alte Befehle.
+- Verlauf: Mit ↑ und ↓ blätterst du durch alte Befehle, auch nach einem Neustart
+- Gelöschtes aus dem Datei-Manager landet im Papierkorb
+- Alle Daten bleiben auf deinem Rechner (siehe [Deine Daten](#deine-daten))
 - Läuft unter Windows und Linux (auch in WSL)
  
 ## Download
@@ -35,6 +37,8 @@ Die fertigen Dateien gibt es auf der [Release-Seite](../../releases). Es muss we
 | Linux | `ferrisdesk-<version>-linux.tar.gz` | nur das Programm |
  
 Windows kann beim ersten Start warnen („Der Computer wurde durch Windows geschützt“), weil die Datei nicht signiert ist: *Weitere Informationen* → *Trotzdem ausführen*. Ist **Smart App Control** aktiv, kann Windows nicht signierte Programme ganz blockieren.
+ 
+Ob eine Datei wirklich aus diesem Repository stammt, lässt sich bei Releases nach 0.1.3 prüfen. Wie das geht, steht in der [SECURITY.md](SECURITY.md#downloads-prüfen).
  
 ## Befehle
  
@@ -56,7 +60,7 @@ Windows kann beim ersten Start warnen („Der Computer wurde durch Windows gesch
 | `cat <datei>...` | Gibt den Inhalt einer oder mehrerer Dateien aus. |
 | `mkdir <ordner>...` | Legt Ordner an. |
 | `touch <datei>...` | Legt Dateien an oder setzt ihre Änderungszeit auf jetzt. |
-| `rm [-r] <pfad>...` | Löscht Dateien. Ordner nur mit `-r`. |
+| `rm [-r] <pfad>...` | Löscht Dateien **endgültig** (ohne Papierkorb). Ordner nur mit `-r`. |
  
 ### Datei-Manager und App
  
@@ -83,7 +87,6 @@ python skript.py
 - Variablen aus `export` bekommt das Programm mit.
 - Unter Windows sind `dir`, `copy` und `del` keine Programme, sondern in `cmd.exe` eingebaut. Dafür `cmd /C dir` schreiben.
 - Programme, die während des Laufens nach einer Eingabe fragen (z. B. `python` ohne Skript), werden noch nicht unterstützt. Sie bekommen eine leere Eingabe.
- - STRG + C bricht das Programm ab.
 
 ## Andere Funktionen
  
@@ -92,7 +95,7 @@ python skript.py
 - Doppelte Anführungszeichen (`""`) halten Leerzeichen zusammen.
 - `$NAME` wird durch den Wert der Variable ersetzt, wenn das **ganze Wort** damit beginnt. Unbekannte Variablen werden zu leerem Text.
 - `STRG + C` in der Eingabezeile löscht die aktuelle Eingabe.
-- Jede Eingabe wird im Verlauf `~/.ferrisdesk_history` gespeichert.
+- Jede Eingabe wird im Verlauf gespeichert. Beginnt sie mit einem **Leerzeichen**, wird sie nicht gespeichert. Das ist praktisch für Passwörter und Tokens, z. B. ` export TOKEN=abc`.
  
 Beispiele:
  
@@ -124,7 +127,7 @@ Der Ordnerbaum links:
 - **Klick auf einen Ordner:** auf- und zuklappen (der Inhalt wird erst beim Aufklappen gelesen)
 - **Klick auf eine Datei:** im Editor öffnen. Gibt es ungespeicherte Änderungen, erscheint ein Hinweis statt die Änderungen zu verwerfen.
 - **`..` ganz oben:** eine Ebene höher. Der Ordner, aus dem du kommst, bleibt aufgeklappt.
-- **Rechtsklick:** Neue Datei, Neuer Ordner, Umbenennen, Löschen (mit Rückfrage)
+- **Rechtsklick:** Neue Datei, Neuer Ordner, Umbenennen, Löschen (mit Rückfrage, landet im Papierkorb)
 - **Refresh:** liest den Baum neu, aufgeklappte Ordner bleiben offen
 - **Close:** blendet den Datei-Manager aus, die App ist wieder ein reines Terminal
 - Die Breite der Seitenleiste lässt sich am Rand mit der Maus ziehen.
@@ -140,7 +143,7 @@ Nach dem Schließen des Editors mit `STRG + X` bleibt der Ordnerbaum stehen.
 | `STRG + S` | Speichern |
 | `STRG + Shift + S` | Speichern unter (Pfad eingeben) |
 | `STRG + X` | Editor schließen (bei Änderungen mit Rückfrage `y`/`n`) |
-| `STRG + D` | Datei löschen (mit Rückfrage) |
+| `STRG + D` | Datei in den Papierkorb verschieben (mit Rückfrage) |
 | `STRG + L` | Zeile löschen |
 | `STRG + K` | Zeile ausschneiden |
 | `STRG + U` | Ausgeschnittene Zeile einfügen |
@@ -174,12 +177,25 @@ Firebu sitzt im Terminal unten rechts. Verdeckt er Text, wird er halb durchsicht
 | Schreck | Datei oder Ordner gelöscht |
 | Tschüss | `firebu off`, Firebu winkt und verglüht |
  
+## Deine Daten
+ 
+Ferrisdesk speichert alles nur auf deinem Rechner und schickt selbst nichts ins Internet. Die Dateien liegen im Ordner `.ferrisdesk` in deinem Benutzerordner:
+ 
+| Datei | Inhalt |
+|---|---|
+| `history` | Verlauf deiner Eingaben (beim Start werden die neuesten 1000 geladen) |
+| `theme`, `firebu` | Einstellungen |
+| `logs/ferrisdesk.log` | Start, Ende, Fehler und Abstürze (höchstens 1 MB, dazu das vorherige Log als `ferrisdesk.old.log`) |
+ 
+Du kannst den Ordner jederzeit löschen, wenn Ferrisdesk geschlossen ist. Mehr dazu steht in der [SECURITY.md](SECURITY.md).
+ 
 ## Tests
  
 Alle Tests laufen mit `cargo test`.
  
 | Testdatei | Beschreibung |
 |---|---|
+| `app_dir_tests` | Der Ordner `.ferrisdesk`: Anlegen, Schreiben, Rechte unter Linux |
 | `builtin_tests` | Die Datei-Befehle `ls`, `cat`, `touch`, `rm` und `clear` |
 | `command_reader_tests` | Zerlegen der Eingabe (auch mit Anführungszeichen) und Erkennen der Befehle |
 | `commands_tests` | Die Builtins `cd`, `export` und `env` |
@@ -188,10 +204,11 @@ Alle Tests laufen mit `cargo test`.
 | `firebu_tests` | Firebu: Reaktionen, Blinzeln, Schlafen, Verliebt, Tschüss |
 | `folder_tree_tests` | Ordnerbaum: Sortieren, Auf- und Zuklappen, Anlegen, Umbenennen, Löschen |
 | `help_tests` | Hilfe: Übersicht, Themen, einzelne Befehle |
+| `history_tests` | Verlauf: Laden, Blättern mit ↑/↓, doppelte, leere und geheime Zeilen |
+| `logging_tests` | Log: Aufbau einer Zeile, Rotation, keine gefälschten Einträge |
 | `run_line_tests` | Ganze Zeilen ausführen (`fm`, `theme` und `firebu` geben den richtigen nächsten Schritt zurück) |
 | `settings_tests` | Theme und Firebu lesen, schreiben und durchwechseln |
 | `variables_test` | `$NAME` ersetzen, `export` zusammen mit `echo`, unbekannte Befehle |
-| history_tests | Verlauf: Laden, Blättern mit ↑/↓, doppelte und leere Zeilen |
  
 ## License
 Dieses Projekt steht unter der [Apache License 2.0](LICENSE).

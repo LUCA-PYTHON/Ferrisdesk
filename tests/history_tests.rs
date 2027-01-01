@@ -1,4 +1,4 @@
-use ferrisdesk::command_history::{History, MAX_LINES};
+use ferrisdesk::command_history::{History, MAX_LINES, should_remember};
 
 fn history(lines: &[&str]) -> History {
     History::from_text(&lines.join("\n"))
@@ -66,4 +66,13 @@ fn add_starts_from_the_newest_again() {
     history.older("");
     history.add("c");
     assert_eq!(history.older(""), Some("c"));
+}
+
+#[test]
+fn lines_with_leading_space_are_not_remembered() {
+    let mut history = history(&["ls"]);
+    history.add(" export TOKEN=secret");
+    assert_eq!(history.lines(), ["ls"]);
+    assert!(!should_remember(" export TOKEN=secret"));
+    assert!(should_remember("export NAME=Welt"));
 }

@@ -1,6 +1,6 @@
 use ferrisdesk::folder_tree::{
     FolderTree, clean_absolute_path, create_file, create_folder, delete_entry, read_folder_sorted,
-    rename_entry,
+    rename_entry, trash_entry,
 };
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -147,4 +147,12 @@ fn go_up_stops_at_filesystem_root() {
     let mut folder_tree = FolderTree::new(PathBuf::from("/"));
     assert!(!folder_tree.go_to_parent());
     assert_eq!(folder_tree.root, PathBuf::from("/"));
+}
+
+#[test]
+fn root_folder_never_goes_to_the_recycle_bin() {
+    let root = temp_tree("trash_root");
+    assert!(trash_entry(&root, &root).is_err());
+    assert!(root.exists());
+    fs::remove_dir_all(&root).ok();
 }
