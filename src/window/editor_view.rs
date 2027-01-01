@@ -57,7 +57,7 @@ impl MainWindow {
             {
                 deleted = true;
                 self.output
-                    .push_str(&format!("fm: {} deleted\n", editor.file_path));
+                    .push_str(&format!("fm: {} moved to recycle bin\n", editor.file_path));
                 let now = ui.input(|i| i.time);
                 self.firebu.logic.react(Event::Deleted, now);
             }

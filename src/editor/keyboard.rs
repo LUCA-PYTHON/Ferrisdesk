@@ -29,7 +29,9 @@ impl Editor {
                             EditorDialog::ConfirmClose => {
                                 self.set_prompt("Close without saving? (y/n)")
                             }
-                            EditorDialog::ConfirmDelete => self.set_prompt("Delete file? (y/n)"),
+                            EditorDialog::ConfirmDelete => {
+                                self.set_prompt("Move file to recycle bin? (y/n)")
+                            }
                             _ => {}
                         }
                     }

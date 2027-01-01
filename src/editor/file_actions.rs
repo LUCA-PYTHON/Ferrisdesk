@@ -120,7 +120,7 @@ impl Editor {
     pub(super) fn confirm_delete(&mut self, submited: bool) -> bool {
         match self.dialog {
             EditorDialog::ConfirmClose if submited => true,
-            EditorDialog::ConfirmDelete if submited => match fs::remove_file(&self.file_path) {
+            EditorDialog::ConfirmDelete if submited => match trash::delete(&self.file_path) {
                 Ok(()) => {
                     self.file_deleted = true;
                     true
@@ -226,7 +226,7 @@ impl Editor {
     pub(super) fn delete_file(&mut self) {
         if Path::new(&self.file_path).exists() {
             self.dialog = EditorDialog::ConfirmDelete;
-            self.set_prompt("Delete file? (y/n)");
+            self.set_prompt("Move file to recycle bin? (y/n)");
         } else {
             self.set_error("Error: file not saved, nothing to delete");
         }

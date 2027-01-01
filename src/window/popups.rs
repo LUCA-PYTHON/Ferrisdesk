@@ -32,10 +32,10 @@ impl MainWindow {
                     SidebarPopup::Delete(path) => {
                         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("?");
                         if path.is_dir() {
-                            ui.label(format!("Really delete folder '{}'?", name));
-                            ui.label("Everything inside will be deleted");
+                            ui.label(format!("Move folder '{}' to the recycle bin?", name));
+                            ui.label("Everything inside goes with it");
                         } else {
-                            ui.label(format!("Really delete '{}'?", name));
+                            ui.label(format!("Move '{}' to the recycle bin?", name));
                         }
                     }
                     _ => {
@@ -119,7 +119,7 @@ impl MainWindow {
                         "Unsaved changes: save or close the open file befor deleting".to_string(),
                     );
                 }
-                folder_tree::delete_entry(path, &root)?;
+                folder_tree::trash_entry(path, &root)?;
                 if open_inside.is_some() {
                     self.fm = None;
                 }

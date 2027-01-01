@@ -192,10 +192,23 @@ pub fn path_after_rename(open: &Path, old: &Path, new: &Path) -> Option<PathBuf>
     }
 }
 
-pub fn delete_entry(path: &Path, root: &Path) -> Result<(), String> {
+pub fn check_can_delete(path: &Path, root: &Path) -> Result<(), String> {
     if path == root {
         return Err("The root folder cannot be deleted".into());
     }
+    Ok(())
+}
+
+pub fn trash_entry(path: &Path, root: &Path) -> Result<(), String> {
+    check_can_delete(path, root)?;
+    trash::delete(path).map_err(|e| {
+        log::warn!("Trash failed: {}: {}", crate::logging::short_name(path), e);
+        format!("{}: {}", path.display(), e)
+    })
+}
+
+pub fn delete_entry(path: &Path, root: &Path) -> Result<(), String> {
+    check_can_delete(path, root)?;
     let result = if path.is_dir() {
         fs::remove_dir_all(path)
     } else {
