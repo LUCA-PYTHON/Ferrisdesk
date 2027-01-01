@@ -18,7 +18,7 @@ jiff = "1.1"
 log = { version = "0.4", features = ["std"] }
 trash = "5.4"
 image = { version = "0.25", default-features = false, features = ["png"] }
-eframe = { version = "0.37.0", default-features = false, features = [
+eframe = { version = "0.38.1", default-features = false, features = [
     "glow",
     "default_fonts",
     "clipboard",
