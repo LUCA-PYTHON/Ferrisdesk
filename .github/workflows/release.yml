@@ -7,6 +7,9 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
+  artifact-metadata: write
 
 jobs:
   check-version:
@@ -43,6 +46,16 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libfuse2
       - run: cargo install cargo-packager --locked
       - run: ${{ matrix.script }}
+      - name: Prüfsummen (SHA256)
+        shell: bash
+        run: |
+          cd "$(dirname "${{ matrix.dist }}")"
+          sha256sum -- * > "SHA256SUMS-${{ runner.os }}.txt"
+          cat "SHA256SUMS-${{ runner.os }}.txt"
+      - name: Herkunft beweisen (Attestation)
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ matrix.dist }}
       - uses: actions/upload-artifact@v4
         if: github.ref_type != 'tag'
         with:
