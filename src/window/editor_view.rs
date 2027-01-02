@@ -127,7 +127,7 @@ impl MainWindow {
         let mut cols = self.fm_cols;
         let mut mouse: Option<MouseAction> = None;
         let mut wheel_rows: isize = 0;
-        let mut wheel_cols: iszie = 0;
+        let mut wheel_cols: isize = 0;
         egui::CentralPanel::default().show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let font = egui::TextStyle::Monospace.resolve(ui.style());
