@@ -7,6 +7,13 @@ impl Editor {
         self.scroll_row = wanted.clamp(0, last_start as isize) as usize;
     }
 
+    pub fn scroll_sideways_by(&mut self, cols: isize, visible_cols: usize) {
+        let longest = self.lines.iter().map(Vec::len).max().unwrap_or(0);
+        let last_start = (longest + 1).saturating_sub(visible_cols);
+        let wanted = self.scroll_col as isize + cols;
+        self.scroll_col = wanted.clamp(0, last_start as isize) as usize;
+    }
+
     pub fn scroll_to_cursor(&mut self, visible_rows: usize, visible_cols: usize) {
         if self.cursor_row < self.scroll_row {
             self.scroll_row = self.cursor_row;

@@ -127,6 +127,7 @@ impl MainWindow {
         let mut cols = self.fm_cols;
         let mut mouse: Option<MouseAction> = None;
         let mut wheel_rows: isize = 0;
+        let mut wheel_cols: iszie = 0;
         egui::CentralPanel::default().show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let font = egui::TextStyle::Monospace.resolve(ui.style());
@@ -158,10 +159,12 @@ impl MainWindow {
                 (row, editor.scroll_col + char_index(visible, screen_col))
             };
             if response.hovered() {
-                self.wheel_rest += ui.input(|i| i.smooth_scroll_delta.y);
-                let whole = (self.wheel_rest / row_height).trunc();
-                self.wheel_rest -= whole * row_height;
-                wheel_rows = -(whole as isize);
+                self.wheel_rest += ui.input(|i| i.smooth_scroll_delta());
+                let whole_cols = (self.wheel_rest.x / char_width).trunc();
+                let whole_rows = (self.wheel_rest.y / row_height).trunc();
+                self.wheel_rest -= egui::vec2(whole_cols * char_width, whole_rows * row_height);
+                wheel_cols = -(whole_cols as isize);
+                wheel_rows = -(whole_rows as isize);
             }
             if response.drag_started() {
                 if let Some(origin) = ui.input(|i| i.pointer.press_origin()) {
@@ -270,10 +273,11 @@ impl MainWindow {
             self.fm_cols = cols;
             ui.ctx().request_repaint();
         }
-        if wheel_rows != 0
+        if (wheel_rows != 0 || wheel_cols != 0)
             && let Some(editor) = self.fm.as_mut()
         {
             editor.scroll_by(wheel_rows, rows);
+            editor.scroll_sideways_by(wheel_cols, cols);
             ui.ctx().request_repaint();
         }
     }
