@@ -16,7 +16,7 @@ Unten rechts sitzt **Firebu**, eine kleine Flamme, die auf das reagiert, was du 
 - Hilfe mit Themen: `help`, `help files`, `help rm`
 - `fm [pfad]` öffnet den **Datei-Manager**: Ordnerbaum links, Texteditor daneben
 - Ordner auf- und zuklappen, eine Ebene höher gehen (`..`), Dateien anlegen, umbenennen und löschen
-- Editor mit Suche, Rückgängig, Auswahl mit Maus und Tastatur, Kopieren und Einfügen
+- Editor mit Suche, Rückgängig und Wiederholen, Auswahl mit Maus und Tastatur, Kopieren und Einfügen
 - Helles und dunkles Farbschema (`theme` oder `STRG + T`)
 - Maskottchen Firebu mit 12 Animationen (siehe unten)
 - Verlauf: Mit ↑ und ↓ blätterst du durch alte Befehle, auch nach einem Neustart
@@ -132,9 +132,9 @@ Der Ordnerbaum links:
 - **Close:** blendet den Datei-Manager aus, die App ist wieder ein reines Terminal
 - Die Breite der Seitenleiste lässt sich am Rand mit der Maus ziehen.
 - Ordner stehen vor Dateien, alphabetisch ohne Beachtung der Groß-/Kleinschreibung. Die Ordner `.git` und `target` werden nicht angezeigt.
-- Mit dem Mausrad lässt sich im Ordnerbaum und im Editor scrollen.
+- Mit dem Mausrad lässt sich im Ordnerbaum und im Editor scrollen, im Editor mit 'Shift' auch seitlich.
  
-Nach dem Schließen des Editors mit `STRG + X` bleibt der Ordnerbaum stehen.
++Nach dem Schließen des Editors mit `STRG + X` ist die App wieder ein reines Terminal.
  
 | Taste | Aktion |
 |---|---|
@@ -150,6 +150,7 @@ Nach dem Schließen des Editors mit `STRG + X` bleibt der Ordnerbaum stehen.
 | `STRG + R` | Datei umbenennen |
 | `STRG + F` | Suchen, mit Enter zum nächsten Treffer (am Ende geht es von vorn weiter) |
 | `STRG + Z` | Rückgängig |
+| `STRG + Y` | Wiederholen |
 | `STRG + A` | Alles markieren |
 | `STRG + C` | Kopieren |
 | `STRG + V` | Einfügen aus der Zwischenablage |
@@ -199,7 +200,7 @@ Alle Tests laufen mit `cargo test`.
 | `builtin_tests` | Die Datei-Befehle `ls`, `cat`, `touch`, `rm` und `clear` |
 | `command_reader_tests` | Zerlegen der Eingabe (auch mit Anführungszeichen) und Erkennen der Befehle |
 | `commands_tests` | Die Builtins `cd`, `export` und `env` |
-| `editor_tests` | Editor: Bearbeiten, Speichern, Suche, Undo, Datei-Prüfungen |
+| `editor_tests` | Editor: Bearbeiten, Speichern, Suche, Undo/Redo, Datei-Prüfungen |
 | `file_names_tests` | Erlaubte und verbotene Dateinamen (auch Windows-Namen wie `CON`) |
 | `firebu_tests` | Firebu: Reaktionen, Blinzeln, Schlafen, Verliebt, Tschüss |
 | `folder_tree_tests` | Ordnerbaum: Sortieren, Auf- und Zuklappen, Anlegen, Umbenennen, Löschen |

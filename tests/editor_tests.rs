@@ -272,3 +272,116 @@ fn not_open_too_large_file() {
     assert!(message.contains("too large"));
     fs::remove_file(&path).ok();
 }
+
+#[test]
+fn redo_brings_undone_text_back() {
+    let path = temp_file("redo", Some("abc"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::End);
+    type_text(&mut editor, "xyz");
+
+    ctrl(&mut editor, 'z');
+    assert_eq!(line(&editor, 0), "abc");
+    assert_eq!(editor.cursor_col, 3);
+
+    ctrl(&mut editor, 'y');
+    assert_eq!(line(&editor, 0), "abcxyz");
+    assert_eq!(editor.cursor_col, 6);
+
+    ctrl(&mut editor, 'y');
+    assert_eq!(line(&editor, 0), "abcxyz");
+    assert_eq!(editor.status_message, "Nothing to redo");
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn several_steps_go_back_and_forward() {
+    let path = temp_file("redo_steps", Some("a\nb\nc"));
+    let mut editor = open(&path);
+    ctrl(&mut editor, 'l');
+    ctrl(&mut editor, 'l');
+    assert_eq!(editor.lines.len(), 1);
+
+    ctrl(&mut editor, 'z');
+    ctrl(&mut editor, 'z');
+    assert_eq!(editor.lines.len(), 3);
+
+    ctrl(&mut editor, 'y');
+    assert_eq!(editor.lines.len(), 2);
+    ctrl(&mut editor, 'y');
+    assert_eq!(editor.lines.len(), 1);
+    assert_eq!(line(&editor, 0), "c");
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn typing_after_undo_clears_redo() {
+    let path = temp_file("redo_clear", Some("abc"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::End);
+    type_text(&mut editor, "1");
+    ctrl(&mut editor, 'z');
+    type_text(&mut editor, "2");
+
+    ctrl(&mut editor, 'y');
+
+    assert_eq!(line(&editor, 0), "abc2");
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn modified_follows_undo_and_redo() {
+    let path = temp_file("redo_modified", Some("abc"));
+    let mut editor = open(&path);
+    key(&mut editor, KeyCode::End);
+    type_text(&mut editor, "1");
+    ctrl(&mut editor, 's');
+    type_text(&mut editor, "2");
+    assert!(editor.modified);
+
+    ctrl(&mut editor, 'z');
+    assert_eq!(line(&editor, 0), "abc1");
+    assert!(!editor.modified);
+
+    ctrl(&mut editor, 'z');
+    assert_eq!(line(&editor, 0), "abc");
+    assert!(editor.modified);
+
+    ctrl(&mut editor, 'y');
+    assert!(!editor.modified);
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn wheel_scrolls_without_moving_the_cursor() {
+    let text = vec!["line"; 50].join("\n");
+    let path = temp_file("wheel", Some(&text));
+    let mut editor = open(&path);
+
+    editor.scroll_by(3, ROWS);
+    assert_eq!(editor.scroll_row, 3);
+    assert_eq!(editor.cursor_row, 0);
+
+    editor.scroll_by(1000, ROWS);
+    assert_eq!(editor.scroll_row, 30);
+    editor.scroll_by(-1000, ROWS);
+    assert_eq!(editor.scroll_row, 0);
+    fs::remove_file(&path).ok();
+}
+
+#[test]
+fn wheel_scrolls_sideways_up_to_the_longest_line() {
+    let path = temp_file("wheel_side", Some("short\n0123456789"));
+    let mut editor = open(&path);
+
+    editor.scroll_sideways_by(2, 6);
+    assert_eq!(editor.scroll_col, 2);
+    editor.scroll_sideways_by(1000, 6);
+    assert_eq!(editor.scroll_col, 5);
+    editor.scroll_sideways_by(-1000, 6);
+    assert_eq!(editor.scroll_col, 0);
+
+    editor.scroll_sideways_by(5, 80);
+    assert_eq!(editor.scroll_col, 0);
+    fs::remove_file(&path).ok();
+}
