@@ -52,13 +52,14 @@ pub(super) fn translate_egui_event(event: &egui::Event) -> Vec<(KeyCode, KeyModi
                     Key::U => Some('u'),
                     Key::R => Some('r'),
                     Key::F => Some('f'),
-                    Key::Z => Some('z'),
+                    Key::Z if !modifiers.shift => Some('z'),
+                    Key::Y => Some('y'),
                     Key::A => Some('a'),
                     Key::I => Some('i'),
                     _ => None,
                 };
                 if let Some(c) = letter {
-                    let mods = if c == 'S' {
+                    let mods = if c.is_ascii_uppercase() {
                         KeyModifiers::CONTROL | KeyModifiers::SHIFT
                     } else {
                         KeyModifiers::CONTROL

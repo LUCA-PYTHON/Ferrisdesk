@@ -106,9 +106,13 @@ impl Editor {
             selection_anchor: None,
             pending_clipboard: None,
             undo_stack: Vec::new(),
+            redo_stack: Vec::new(),
+            saved_text: String::new(),
             typing: false,
             disk_stamp: disk_stamp(Path::new(file_path)),
         };
+
+        editor.saved_text = editor.current_text();
 
         if is_new_file {
             editor.set_info("New file created (not saved yet)");
@@ -176,6 +180,7 @@ impl Editor {
             Ok(()) => {
                 self.disk_stamp = disk_stamp(Path::new(&self.file_path));
                 self.modified = false;
+                self.saved_text = self.current_text();
                 self.set_info(format!("Saved {} lines", self.lines.len()));
                 true
             }

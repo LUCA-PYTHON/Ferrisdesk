@@ -102,6 +102,7 @@ impl Editor {
             KeyCode::Char('c') if ctrl => self.copy_selection(),
             KeyCode::Char('a') if ctrl => self.select_all(),
             KeyCode::Char('z') if ctrl => self.undo(),
+            KeyCode::Char('y') if ctrl => self.redo(),
             KeyCode::Char('f') if ctrl => self.start_search(),
 
             KeyCode::Char('s') if ctrl => {

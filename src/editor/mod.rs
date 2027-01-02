@@ -5,7 +5,7 @@ mod search;
 mod selection;
 mod status_message;
 mod text_editing;
-mod undo;
+mod undo_redo;
 
 pub const MAX_FILE_SIZE: u64 = 10 * 1024 * 1024;
 
@@ -33,7 +33,7 @@ pub struct UndoStep {
     pub cursor_col: usize,
 }
 
-pub const SHORTCUTS: [(&str, &str); 14] = [
+pub const SHORTCUTS: [(&str, &str); 15] = [
     ("CTRL+X", "Close"),
     ("CTRL+S", "Save"),
     ("CTRL+SHIFT+S", "Save as"),
@@ -44,6 +44,7 @@ pub const SHORTCUTS: [(&str, &str); 14] = [
     ("CTRL+R", "Rename"),
     ("CTRL+F", "Search"),
     ("CTRL+Z", "Undo"),
+    ("CTRL+Y", "Redo"),
     ("CTRL+A", "Select all"),
     ("CTRL+C", "Copy"),
     ("CTRL+I", "Info"),
@@ -70,6 +71,8 @@ pub struct Editor {
     pub selection_anchor: Option<(usize, usize)>,
     pub pending_clipboard: Option<String>,
     pub undo_stack: Vec<UndoStep>,
+    pub redo_stack: Vec<UndoStep>,
+    pub saved_text: String,
     pub typing: bool,
     pub disk_stamp: Option<(std::time::SystemTime, u64)>,
 }
